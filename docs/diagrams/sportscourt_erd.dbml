@@ -1,0 +1,208 @@
+// SportsCourt — Entity-Relationship Diagram (dbdiagram.io DBML)
+// Cara pakai:
+// 1. Buka https://dbdiagram.io/d
+// 2. Tempel seluruh isi file ini ke panel editor kiri
+// 3. Klik Export -> Export to PNG / PDF untuk dimasukkan ke Google Docs
+
+Project SportsCourt {
+  database_type: 'MariaDB'
+  Note: 'Multi-Venue Sports Court Booking Marketplace (InnoDB, utf8mb4_unicode_ci, UTC timestamps, IDR DECIMAL(12,2))'
+}
+
+Enum user_role {
+  customer
+  owner
+  admin
+}
+
+Enum user_status {
+  active
+  suspended
+}
+
+Enum venue_status {
+  pending_verification
+  approved
+  rejected
+  suspended
+}
+
+Enum booking_status {
+  pending
+  confirmed
+  rejected
+  cancelled
+  completed
+  expired
+}
+
+Table users [headercolor: #102349] {
+  id bigint [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [not null, unique]
+  phone varchar(30) [null]
+  password varchar(255) [not null, note: 'bcrypt hash']
+  role user_role [not null, default: 'customer']
+  status user_status [not null, default: 'active']
+  email_verified_at timestamp [null]
+  remember_token varchar(100) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (role, status) [name: 'users_role_status_index']
+  }
+}
+
+Table sports [headercolor: #102349] {
+  id bigint [pk, increment]
+  name varchar(100) [not null, unique]
+  slug varchar(100) [not null, unique]
+  is_active boolean [not null, default: true]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+}
+
+Table venues [headercolor: #204ebd] {
+  id bigint [pk, increment]
+  owner_id bigint [not null, ref: > users.id]
+  name varchar(150) [not null]
+  slug varchar(170) [not null, unique]
+  description text [not null]
+  address varchar(255) [not null]
+  city varchar(100) [not null]
+  province varchar(100) [not null]
+  phone varchar(30) [not null]
+  timezone varchar(40) [not null, default: 'Asia/Jakarta', note: 'Asia/Jakarta | Asia/Makassar | Asia/Jayapura']
+  facilities json [null]
+  status venue_status [not null, default: 'pending_verification']
+  status_reason varchar(500) [null]
+  verified_at timestamp [null]
+  verified_by bigint [null, ref: > users.id]
+  is_active boolean [not null, default: true]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null, note: 'Soft delete']
+
+  Indexes {
+    (status, is_active, city) [name: 'venues_status_active_city_index']
+    owner_id [name: 'venues_owner_id_index']
+  }
+}
+
+Table venue_images [headercolor: #455779] {
+  id bigint [pk, increment]
+  venue_id bigint [not null, ref: > venues.id]
+  path varchar(255) [not null]
+  sort_order tinyint [not null, default: 0, note: 'Max 5 images per venue']
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (venue_id, sort_order) [name: 'venue_images_venue_sort_index']
+  }
+}
+
+Table operating_hours [headercolor: #455779] {
+  id bigint [pk, increment]
+  venue_id bigint [not null, ref: > venues.id]
+  day_of_week tinyint [not null, note: '1=Monday .. 7=Sunday (ISO)']
+  is_closed boolean [not null, default: false]
+  open_hour tinyint [null, note: '0..23 local venue hour']
+  close_hour tinyint [null, note: '1..24 local venue hour']
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (venue_id, day_of_week) [unique, name: 'operating_hours_venue_day_unique']
+  }
+}
+
+Table courts [headercolor: #217b44] {
+  id bigint [pk, increment]
+  venue_id bigint [not null, ref: > venues.id]
+  sport_id bigint [not null, ref: > sports.id]
+  name varchar(120) [not null]
+  description text [null]
+  price_per_hour decimal(12,2) [not null, note: 'IDR per hour']
+  image_path varchar(255) [null]
+  is_active boolean [not null, default: true]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+  deleted_at timestamp [null, note: 'Soft delete']
+
+  Indexes {
+    (venue_id, is_active) [name: 'courts_venue_active_index']
+    (sport_id, is_active) [name: 'courts_sport_active_index']
+  }
+}
+
+Table court_blocks [headercolor: #455779] {
+  id bigint [pk, increment]
+  court_id bigint [not null, ref: > courts.id]
+  start_at datetime [not null, note: 'Stored in UTC']
+  end_at datetime [not null, note: 'Stored in UTC']
+  reason varchar(255) [not null]
+  created_by bigint [not null, ref: > users.id]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (court_id, start_at, end_at) [name: 'court_blocks_court_range_index']
+  }
+}
+
+Table bookings [headercolor: #204ebd] {
+  id bigint [pk, increment]
+  code varchar(20) [not null, unique, note: 'Format: SC-XXXXXXXX']
+  user_id bigint [not null, ref: > users.id]
+  court_id bigint [not null, ref: > courts.id]
+  start_at datetime [not null, note: 'UTC half-open [start_at, end_at)']
+  end_at datetime [not null, note: 'UTC half-open [start_at, end_at)']
+  price_per_hour decimal(12,2) [not null, note: 'Server snapshot IDR']
+  total_price decimal(12,2) [not null, note: 'Server bcmul(price_per_hour, duration)']
+  status booking_status [not null, default: 'pending']
+  expires_at datetime [null, note: 'UTC TTL for pending bookings']
+  notes varchar(500) [null]
+  created_at timestamp [null]
+  updated_at timestamp [null]
+
+  Indexes {
+    (court_id, start_at, end_at) [name: 'bookings_court_id_start_at_end_at_index']
+    (user_id, start_at) [name: 'bookings_user_id_start_at_index']
+    (status, expires_at) [name: 'bookings_status_expires_at_index']
+    (status, end_at) [name: 'bookings_status_end_at_index']
+  }
+}
+
+Table booking_status_histories [headercolor: #865400] {
+  id bigint [pk, increment]
+  booking_id bigint [not null, ref: > bookings.id]
+  from_status booking_status [null]
+  to_status booking_status [not null]
+  changed_by bigint [null, ref: > users.id, note: 'NULL when changed by scheduled command']
+  reason varchar(500) [null]
+  created_at timestamp [not null]
+
+  Indexes {
+    (booking_id, created_at) [name: 'booking_status_histories_booking_id_created_at_index']
+  }
+}
+
+TableGroup Identity_And_Master {
+  users
+  sports
+}
+
+TableGroup Venue_Management {
+  venues
+  venue_images
+  operating_hours
+  courts
+  court_blocks
+}
+
+TableGroup Booking_Transactions {
+  bookings
+  booking_status_histories
+}

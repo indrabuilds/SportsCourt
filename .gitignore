@@ -1,0 +1,6 @@
+.DS_Store
+includes/config.local.php
+assets/uploads/venues/*
+!assets/uploads/venues/.gitkeep
+assets/uploads/courts/*
+!assets/uploads/courts/.gitkeep
