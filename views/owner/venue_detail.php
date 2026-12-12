@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Manajemen Detail Venue Owner (views/owner/venue_detail.php)
+ * Terdiri dari 6 panel: Daftar Lapangan, Galeri Foto, Informasi Venue, Jam Operasional,
+ * Blokir Jadwal Lapangan, dan Zona Bahaya (Hapus Venue). Seluruh kontrol dikunci saat suspended.
+ */
 /** @var array<string, mixed> $venue */
 /** @var int $venueId */
 /** @var bool $isSuspended */
@@ -13,6 +20,7 @@ if (!defined('APP_NAME')) {
 /** @var array<int, array<string, mixed>> $blocks */
 /** @var array<int, mixed> $selectedFacilities */
 
+// Nonaktifkan seluruh input form bila venue berstatus suspended oleh admin
 $disabledAttr = $isSuspended ? 'disabled' : '';
 $todayLocal = venue_today_date((string) $venue['timezone']);
 ?>

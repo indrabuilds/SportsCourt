@@ -7,9 +7,11 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Halaman pantauan bersifat read-only khusus admin dengan status booking tersinkronisasi
 require_role('admin');
 sweep_due_bookings();
 
+// Mode detail booking (?id=...): tampilkan informasi lengkap beserta audit trail perubahan status
 $detailId = (int) ($_GET['id'] ?? 0);
 
 if ($detailId > 0) {
@@ -53,6 +55,7 @@ if ($detailId > 0) {
     exit;
 }
 
+// Mode daftar global: validasi filter status, venue, serta rentang tanggal lokal -> UTC
 $allowedStatuses = ['', 'pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'];
 $filterStatus = in_array((string) ($_GET['status'] ?? ''), $allowedStatuses, true)
     ? (string) ($_GET['status'] ?? '')
@@ -70,6 +73,7 @@ foreach ($allVenues as $av) {
     }
 }
 
+// Susun klausa WHERE dinamis dan paginasi 15 baris per halaman
 $where = ['1 = 1'];
 $types = '';
 $params = [];

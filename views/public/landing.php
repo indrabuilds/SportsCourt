@@ -1,13 +1,21 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Beranda Publik (views/public/landing.php)
+ * Menampilkan hero scroll-scrubbed, katalog olahraga dengan crossfade foto,
+ * stepper 3 langkah booking, showcase parallax, dan ajakan pendaftaran pemilik venue.
+ */
 /** @var array<int, array{slug: string, name: string, image: string}> $landingSports */
 /** @var array<int, array{heading: string, detail: string}> $bookingSteps */
 /** @var array<string, mixed>|null $currentUser */
 ?>
+<!-- 1. Hero sticky dengan efek ekspansi bingkai foto dan overlay teks saat digulir -->
 <section class="landing-hero">
   <div class="landing-hero-sticky">
     <div class="landing-hero-copy page-gutter">
@@ -40,6 +48,7 @@ if (!defined('APP_NAME')) {
 </section>
 
 <div class="landing-after-hero">
+  <!-- 2. Bagian pilihan kategori olahraga dengan foto dinamis saat hover/fokus -->
   <section id="pilih-olahraga" aria-labelledby="sport-heading" class="landing-sports">
     <div class="landing-sports-layout page-gutter">
       <div>
@@ -85,6 +94,7 @@ if (!defined('APP_NAME')) {
     </div>
   </section>
 
+  <!-- 3. Stepper 3 langkah cara booking dengan progres garis mengikuti posisi scroll -->
   <section id="cara-kerja" aria-labelledby="booking-heading" class="landing-booking">
     <div class="page-gutter">
       <h2 id="booking-heading" data-reveal="up">Cara booking</h2>
@@ -99,6 +109,7 @@ if (!defined('APP_NAME')) {
     </div>
   </section>
 
+  <!-- 4. Banner showcase visual lapangan dengan efek parallax halus -->
   <section class="landing-showcase" data-reveal="curtain" aria-hidden="true">
     <img
       src="<?= e(base_url('assets/img/club-booking-court-empty-4k.webp')) ?>"
@@ -110,6 +121,7 @@ if (!defined('APP_NAME')) {
     >
   </section>
 
+  <?php // 5. Ajakan kemitraan pemilik venue (hanya tampil untuk tamu atau akun owner) ?>
   <?php if ($currentUser === null || $currentUser['role'] === 'owner'): ?>
     <section id="untuk-owner" aria-labelledby="owner-heading" class="landing-owner page-gutter">
       <div data-reveal="left">

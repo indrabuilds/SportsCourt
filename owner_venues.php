@@ -7,9 +7,11 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Hanya pemilik venue yang boleh mengelola daftar atau mendaftarkan venue baru
 $owner = require_role('owner');
 $ownerId = (int) $owner['id'];
 
+// Mode tampilan ganda: formulir pendaftaran venue baru (?action=new / POST create_venue) atau daftar venue
 $isNewForm = (($_GET['action'] ?? '') === 'new') || ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_action'] ?? '') === 'create_venue');
 
 if ($isNewForm) {
@@ -25,6 +27,7 @@ if ($isNewForm) {
     ];
     $errors = [];
 
+    // Validasi & simpan venue baru beserta 7 baris jam operasional default dalam satu transaksi ACID
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
         $rawFacilities = isset($_POST['facilities']) && is_array($_POST['facilities']) ? $_POST['facilities'] : [];
@@ -120,6 +123,7 @@ if ($isNewForm) {
     exit;
 }
 
+// Muat seluruh venue aktif (belum soft-delete) milik owner beserta jumlah lapangannya
 $venues = db_query_all(
     'SELECT v.*,
             (SELECT COUNT(*) FROM courts c WHERE c.venue_id = v.id AND c.deleted_at IS NULL) AS courts_count

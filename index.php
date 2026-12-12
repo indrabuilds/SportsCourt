@@ -11,6 +11,7 @@ require_once __DIR__ . '/includes/auth.php';
 $pageTitle = 'Beranda';
 $fullWidthMain = true;
 
+// Daftar kategori olahraga unggulan beserta aset gambar untuk efek crossfade di beranda
 $landingSports = [
     ['slug' => 'futsal',    'name' => 'Futsal',    'image' => 'assets/img/club-sport-futsal-hd.webp'],
     ['slug' => 'badminton', 'name' => 'Badminton', 'image' => 'assets/img/club-sport-badminton-hd.webp'],
@@ -18,6 +19,7 @@ $landingSports = [
     ['slug' => 'tenis',     'name' => 'Tenis',     'image' => 'assets/img/club-sport-tenis-hd.webp'],
 ];
 
+// Daftar 3 langkah alur pemesanan lapangan yang ditampilkan pada stepper interaktif
 $bookingSteps = [
     [
         'heading' => 'Cari lapangan',
@@ -33,6 +35,7 @@ $bookingSteps = [
     ],
 ];
 
+// Render halaman beranda menggunakan layout global (header -> view -> footer)
 require __DIR__ . '/includes/header.php';
 require __DIR__ . '/views/public/landing.php';
 require __DIR__ . '/includes/footer.php';

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke modul autentikasi
 if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     http_response_code(403);
     exit;
@@ -35,6 +36,7 @@ function init_session(): void
         session_start();
     }
 
+    // Terapkan idle timeout: cabut sesi login bila pengguna tidak aktif melebihi batas konfigurasi
     if (PHP_SAPI !== 'cli') {
         $now = time();
         $lastActivity = (int) ($_SESSION['last_activity'] ?? 0);
@@ -50,6 +52,7 @@ function init_session(): void
     }
 }
 
+// Inisialisasi sesi secara otomatis setiap kali modul autentikasi dimuat
 init_session();
 
 /**
@@ -123,6 +126,7 @@ function current_user(bool $refresh = false): ?array
         return null;
     }
 
+    // Validasi fingerprint hash password agar sesi lama otomatis gugur saat password diubah
     $currentFp = hash('sha256', (string) $row['password']);
     $sessionFp = (string) ($_SESSION['pw_hash_fp'] ?? '');
     if ($sessionFp !== '' && !hash_equals($sessionFp, $currentFp)) {
@@ -249,6 +253,7 @@ function login_rate_limit_store(string $bucketKey, string $mode = 'check'): bool
         return false;
     }
 
+    // Gunakan file lock eksklusif (LOCK_EX) agar pencatatan percobaan login paralel tetap atomik
     $now = time();
     $blocked = false;
     if (flock($fp, LOCK_EX)) {
@@ -289,6 +294,7 @@ function attempt_login(string $email, string $password): array
     $ipBucket = 'ip:' . $clientIp;
     $pairBucket = 'pair:' . $clientIp . '|' . $canonical;
 
+    // Cek batas rate limit pada session, IP klien, serta pasangan IP+email sebelum menyentuh database
     $attempts = $_SESSION['login_attempts'] ?? [];
     $attempts = array_values(array_filter($attempts, static fn (int $ts): bool => ($now - $ts) < LOGIN_WINDOW_SECONDS));
     if (
@@ -327,6 +333,7 @@ function attempt_login(string $email, string $password): array
         return ['ok' => false, 'error' => 'Akun Anda sedang ditangguhkan oleh admin.'];
     }
 
+    // Bersihkan catatan gagal login, regenerasi ID sesi (anti session fixation), dan rotasi token CSRF
     unset($_SESSION['login_attempts']);
     login_rate_limit_store($pairBucket, 'clear');
     if (!headers_sent()) {
@@ -375,6 +382,7 @@ function register_account(array $input): array
     $confirm = (string) ($input['password_confirmation'] ?? '');
     $role = ($input['account_type'] ?? 'customer') === 'owner' ? 'owner' : 'customer';
 
+    // Validasi seluruh field registrasi di sisi server termasuk keunikan email dan kekuatan password
     $errors = [];
     if ($name === '' || mb_strlen($name) > 120) {
         $errors['name'] = 'Nama lengkap wajib diisi (maksimal 120 karakter).';
@@ -398,6 +406,7 @@ function register_account(array $input): array
         return ['ok' => false, 'errors' => $errors];
     }
 
+    // Hash password dengan bcrypt lalu simpan akun baru dan langsung buat sesi terautentikasi
     $hash = password_hash($password, PASSWORD_BCRYPT);
     $phoneVal = $phone !== '' ? $phone : null;
     $nowUtc = gmdate('Y-m-d H:i:s');

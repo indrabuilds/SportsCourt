@@ -107,6 +107,7 @@ if ($selectedSport !== '' || $minPrice !== null || $maxPrice !== null) {
 
 $whereSql = implode(' AND ', $where);
 
+// Hitung total hasil dan batas paginasi sebelum mengambil data venue pada halaman aktif
 $totalVenues = (int) db_scalar(
     "SELECT COUNT(*) FROM venues v INNER JOIN users u ON u.id = v.owner_id WHERE {$whereSql}",
     $types,
@@ -119,6 +120,7 @@ if ($currentPage > $lastPage) {
 }
 $offset = ($currentPage - 1) * $perPage;
 
+// Ambil data venue halaman ini beserta foto sampul pertama, jumlah court, dan tarif termurah
 $venues = db_query_all(
     "SELECT v.id, v.name, v.slug, v.address, v.city, v.province,
             (SELECT vi.path FROM venue_images vi WHERE vi.venue_id = v.id ORDER BY vi.sort_order ASC, vi.id ASC LIMIT 1) AS cover_path,

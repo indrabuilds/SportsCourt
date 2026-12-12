@@ -12,6 +12,7 @@ declare(strict_types=1);
  *  6. Konfirmasi & pembatalan booking oleh Owner/Customer beserta booking_status_histories
  *  7. Proteksi blokir jadwal terhadap booking aktif & keutuhan riwayat pada court soft-deleted
  */
+// Cegah eksekusi suite pengujian melalui browser HTTP
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Hanya untuk CLI.\n");
@@ -38,6 +39,7 @@ if (($argv[1] ?? '') === '--worker-book') {
 
 require_once dirname(__DIR__) . '/includes/booking_service.php';
 
+// Fungsi pembersih data uji sementara agar database kembali bersih meski pengujian gagal di tengah jalan
 $createdTestUserEmail = 'uji.role@sportscourt.test';
 $createdTestBookingIds = [];
 
@@ -59,6 +61,7 @@ $cleanupTestArtifacts = static function () use ($createdTestUserEmail, &$created
 $cleanupTestArtifacts();
 register_shutdown_function($cleanupTestArtifacts);
 
+// Helper assertion sederhana: hentikan proses dengan exit code 1 segera bila ada pengujian gagal
 $passed = 0;
 $assert = static function (bool $cond, string $label) use (&$passed): void {
     if (!$cond) {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke file konfigurasi internal
 if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     http_response_code(403);
     exit;
@@ -17,6 +18,7 @@ date_default_timezone_set('UTC');
 $localConfigFile = __DIR__ . '/config.local.php';
 $localOverrides = is_file($localConfigFile) ? (array) require $localConfigFile : [];
 
+// Helper pembaca konfigurasi dengan prioritas: config.local.php -> environment variable -> nilai default
 $cfg = static function (string $key, mixed $default) use ($localOverrides): mixed {
     if (array_key_exists($key, $localOverrides)) {
         return $localOverrides[$key];
@@ -38,6 +40,7 @@ if (PHP_SAPI !== 'cli') {
     ini_set('display_startup_errors', APP_DEBUG ? '1' : '0');
     ini_set('log_errors', '1');
 
+    // Tangani exception tak tertangkap agar informasi internal server tidak bocor ke browser
     if (!APP_DEBUG) {
         set_exception_handler(static function (Throwable $e): void {
             error_log('[SportsCourt] Uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());

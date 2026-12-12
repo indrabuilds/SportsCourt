@@ -11,12 +11,15 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Pastikan hanya admin yang dapat memoderasi dan memverifikasi venue
 $admin = require_role('admin');
 $adminId = (int) $admin['id'];
 
+// Mode tampilan ganda: detail moderasi satu venue (?id=...) atau daftar antrean venue
 $detailId = (int) ($_GET['id'] ?? $_POST['venue_id'] ?? 0);
 
 if ($detailId > 0) {
+    // Proses transisi state-machine moderasi venue secara atomik (FOR UPDATE)
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
         $kind = (string) ($_POST['form_action'] ?? '');
@@ -92,6 +95,7 @@ if ($detailId > 0) {
         redirect('admin_venues.php?id=' . $detailId);
     }
 
+    // Muat detail lengkap venue, pemilik, daftar lapangan, galeri foto, dan jam operasional
     $venue = db_query_one(
         'SELECT v.*, u.name AS owner_name, u.email AS owner_email, u.phone AS owner_phone
          FROM venues v
@@ -139,6 +143,7 @@ $filterStatus = in_array((string) ($_GET['status'] ?? ''), $allowedStatuses, tru
 $filterQ = trim((string) ($_GET['q'] ?? ''));
 $filterCity = trim((string) ($_GET['city'] ?? ''));
 
+// Bangun filter dinamis, paginasi 10 baris, dan prioritaskan antrean pending_verification di atas
 $where = ['v.deleted_at IS NULL'];
 $types = '';
 $params = [];

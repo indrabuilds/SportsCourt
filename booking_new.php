@@ -8,8 +8,10 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Hanya pelanggan yang dapat mengajukan booking lapangan
 $customer = require_role('customer');
 
+// 1. Baca parameter pilihan lapangan, tanggal, dan jam mulai dari GET atau POST
 $venueId = (int) ($_GET['venue'] ?? $_POST['venue'] ?? 0);
 $courtId = (int) ($_GET['court'] ?? $_POST['court'] ?? 0);
 $date = trim((string) ($_GET['date'] ?? $_POST['date'] ?? ''));
@@ -29,6 +31,7 @@ if ($durationValue < BOOKING_MIN_HOURS || $durationValue > BOOKING_MAX_HOURS) {
 }
 $notesValue = trim((string) ($_POST['notes'] ?? ''));
 
+// 2. Muat data venue & court aktif, proses pengajuan POST, lalu hitung ulang matriks ketersediaan slot
 if ($hasSelection) {
     $venue = db_query_one(
         'SELECT v.*
@@ -60,6 +63,7 @@ if ($hasSelection) {
         );
     }
 
+    // 3. Proses pembuatan booking terkunci (SELECT ... FOR UPDATE + kalkulasi harga server-side)
     if ($venue !== null && $court !== null && $_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
         $res = create_booking_locked($customer, [

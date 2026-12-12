@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Ambil data venue publik yang terverifikasi, aktif, dan pemiliknya tidak ditangguhkan
 $venueId = (int) ($_GET['id'] ?? 0);
 $venue = null;
 
@@ -26,6 +27,7 @@ if ($venueId > 0) {
     );
 }
 
+// Tampilkan halaman 404 standar bila venue tidak ditemukan atau tidak tayang publik
 if ($venue === null) {
     render_error_page(
         404,
@@ -103,6 +105,7 @@ $selectedDate = isset($_GET['date']) && trim((string) $_GET['date']) !== ''
     ? trim((string) $_GET['date'])
     : venue_today_date($timezone);
 
+// Hitung matriks ketersediaan slot per jam dan status buka/tutup real-time sesuai zona waktu venue
 $availability = null;
 if ($selectedCourt !== null) {
     $availability = compute_court_availability((int) $selectedCourt['id'], $venueId, $timezone, $selectedDate);

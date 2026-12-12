@@ -10,9 +10,10 @@
 (function () {
   'use strict';
 
-  // 1. Sticky Navbar frosted-glass state
+  // 1. Status frosted-glass pada sticky navbar saat halaman digulir melewati 12px
   var header = document.querySelector('.site-header');
   if (header) {
+    // Sinkronkan atribut data-scrolled agar CSS menerapkan efek blur dan bayangan lembut
     var syncHeader = function () {
       if (window.scrollY > 12) {
         header.setAttribute('data-scrolled', 'true');
@@ -24,13 +25,14 @@
     window.addEventListener('scroll', syncHeader, { passive: true });
   }
 
-  // 2. Landing Page Interactive Animations
+  // 2. Animasi interaktif halaman beranda (scroll reveal, hero ekspansi, stepper, dan parallax)
   var heroStage = document.querySelector('.landing-hero');
   var heroCopy = document.querySelector('.landing-hero-copy:not(.landing-hero-copy-overlay)');
   var afterHero = document.querySelector('.landing-after-hero');
   var bookingSteps = document.querySelector('.landing-booking-steps');
   var showcase = document.querySelector('.landing-showcase');
 
+  // 2a. Reveal elemen bertahap saat masuk viewport via IntersectionObserver (hormati prefers-reduced-motion)
   if (afterHero) {
     var revealTargets = Array.prototype.slice.call(afterHero.querySelectorAll('[data-reveal]'));
     revealTargets.forEach(function (el) {
@@ -74,11 +76,13 @@
     }
   }
 
+  // 2b. Efek scroll-scrubbed via requestAnimationFrame untuk hero clip-path, progres stepper, dan parallax
   if (heroStage) {
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     var stepItems = bookingSteps ? Array.prototype.slice.call(bookingSteps.querySelectorAll('li')) : [];
     var frameId = 0;
 
+    // Distribusikan progres scroll (0..1) ke masing-masing 3 segmen langkah booking
     var applyBookingProgress = function (p) {
       if (!bookingSteps) return;
       bookingSteps.style.setProperty('--booking-p', p.toFixed(4));
@@ -95,6 +99,7 @@
       });
     };
 
+    // Ukur tinggi aktual teks hero agar posisi awal bingkai foto tidak menutupi judul
     var syncCopyHeight = function () {
       if (!heroCopy) return;
       var h = Math.ceil(heroCopy.getBoundingClientRect().height);
@@ -103,6 +108,7 @@
       }
     };
 
+    // Hitung rasio scroll dengan kurva smoothstep (3x^2 - 2x^3) untuk transisi hero yang halus
     var updateScrollEffects = function () {
       frameId = 0;
       if (reduced.matches) {
@@ -141,6 +147,7 @@
       }
     };
 
+    // Jadwalkan pembaruan maksimal sekali per frame layar untuk menjaga kelancaran scroll
     var scheduleUpdate = function () {
       if (frameId === 0) {
         frameId = window.requestAnimationFrame(updateScrollEffects);
@@ -156,7 +163,7 @@
     }, { passive: true });
   }
 
-  // 3. Sport Hover / Focus Image Crossfade on Landing Page
+  // 3. Crossfade foto olahraga saat kursor hover atau fokus keyboard pada daftar olahraga beranda
   var sportList = document.querySelector('[data-sport-list]');
   if (sportList) {
     var sportPhotos = Array.prototype.slice.call(document.querySelectorAll('.landing-sports-photo[data-sport]'));
@@ -180,7 +187,7 @@
     });
   }
 
-  // 4. Auto-submit filters (Explore sport radios, Venue court/date pickers)
+  // 4. Auto-submit formulir filter saat opsi berubah (radio olahraga, pilihan lapangan, tanggal, periode)
   document.addEventListener('change', function (e) {
     var target = e.target;
     if (target && target.hasAttribute && target.hasAttribute('data-autosubmit') && target.form) {
@@ -188,7 +195,7 @@
     }
   });
 
-  // 5. Live Booking Total Price Preview on Booking Form
+  // 5. Pratinjau live estimasi total harga booking saat durasi diubah (nilai akhir tetap dihitung server)
   var durationSelect = document.querySelector('[data-booking-duration]');
   var totalDisplay = document.querySelector('[data-booking-total]');
   if (durationSelect && totalDisplay) {
@@ -201,7 +208,7 @@
     durationSelect.addEventListener('change', syncTotal);
   }
 
-  // 6. Inline Toggle Panels (Reject/Cancel Reason, Rename Sport, Delete Confirmation)
+  // 6. Panel toggle inline untuk alasan tolak/batal, ubah nama olahraga, dan konfirmasi hapus
   document.addEventListener('click', function (e) {
     var trigger = e.target.closest ? e.target.closest('[data-toggle-target]') : null;
     if (!trigger) return;

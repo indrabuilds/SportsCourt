@@ -7,8 +7,10 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Pengguna yang sudah login langsung diarahkan ke beranda perannya masing-masing
 require_guest();
 
+// Tentukan jenis akun awal dari query string (?type=owner) untuk tombol CTA pemilik venue
 $defaultType = (($_GET['type'] ?? '') === 'owner') ? 'owner' : 'customer';
 $values = [
     'account_type' => $defaultType,
@@ -18,6 +20,7 @@ $values = [
 ];
 $errors = [];
 
+// Proses pengiriman formulir registrasi (CSRF check -> validasi & simpan akun -> auto-login)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $values = [

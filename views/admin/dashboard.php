@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Dashboard Admin Platform (views/admin/dashboard.php)
+ * Menampilkan 5 metrik global platform, antrean verifikasi venue, dan distribusi status booking.
+ */
 /** @var int $usersCount */
 /** @var int $ownersCount */
 /** @var int $approvedVenuesCount */
@@ -17,6 +23,7 @@ if (!defined('APP_NAME')) {
   <p class="mt-2 text-ink-soft">Pantau aktivitas booking, status venue, dan pengguna SportsCourt.</p>
 </div>
 
+<!-- 1. Ringkasan 5 metrik global platform (pengguna, pemilik, venue disetujui, lapangan, pending) -->
 <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
   <div class="stat-readout surface-card flex min-w-0 flex-col gap-1.5 p-4 sm:p-5">
     <span class="text-xs font-medium text-ink-soft">Total pengguna</span>
@@ -40,6 +47,7 @@ if (!defined('APP_NAME')) {
   </div>
 </div>
 
+<!-- 2. Kolom kiri: antrean venue menunggu verifikasi; kolom kanan: ringkasan 6 status booking -->
 <div class="mt-8 grid items-start gap-6 lg:grid-cols-[7fr_5fr]">
   <section class="surface-card p-5 sm:p-6">
     <h2 class="section-title">Perlu Tindak Lanjut</h2>

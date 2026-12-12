@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Dashboard Pelanggan (views/customer/dashboard.php)
+ * Menampilkan kartu profil pelanggan, metrik ringkas, daftar jadwal mendatang,
+ * dan 5 riwayat booking terbaru.
+ */
 /** @var array<string, mixed> $customer */
 /** @var string $initials */
 /** @var int $upcomingCount */
@@ -11,6 +18,7 @@ if (!defined('APP_NAME')) {
 /** @var array<int, array<string, mixed>> $upcomingBookings */
 /** @var array<int, array<string, mixed>> $recentBookings */
 ?>
+<!-- 1. Kartu header identitas pelanggan dan pintasan ke pengaturan profil -->
 <div class="page-intro">
   <header class="surface-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
     <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft font-display text-xl font-semibold text-primary sm:size-16">
@@ -27,6 +35,7 @@ if (!defined('APP_NAME')) {
   </header>
 </div>
 
+<!-- 2. Kartu KPI ringkasan jumlah booking mendatang dan menunggu konfirmasi -->
 <div class="mt-6 grid gap-4 sm:grid-cols-2">
   <div class="stat-readout surface-card flex min-w-0 flex-col gap-1.5 p-4 sm:p-5">
     <span class="text-xs font-medium text-ink-soft">Booking akan datang</span>
@@ -38,6 +47,7 @@ if (!defined('APP_NAME')) {
   </div>
 </div>
 
+<!-- 3. Daftar jadwal mendatang yang masih aktif -->
 <section class="surface-card mt-6 p-5 sm:p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="section-title">Jadwal Mendatang</h2>
@@ -63,6 +73,7 @@ if (!defined('APP_NAME')) {
   <?php endif; ?>
 </section>
 
+<!-- 4. Daftar 5 riwayat pengajuan booking terakhir -->
 <section class="surface-card mt-6 p-5 sm:p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="section-title">Riwayat Booking Terakhir</h2>

@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Daftar & Pembatalan Booking Pelanggan (views/customer/my_bookings.php)
+ * Menampilkan metrik ringkas, filter status/periode, kartu riwayat booking,
+ * panel pembatalan inline terproteksi CSRF, dan kontrol paginasi.
+ */
 /** @var array<string, mixed> $customer */
 /** @var array<int, string> $allowedStatuses */
 /** @var string $statusFilter */
@@ -22,6 +29,7 @@ if (!defined('APP_NAME')) {
   </div>
 </div>
 
+<!-- 1. Ringkasan jumlah jadwal akan datang dan menunggu konfirmasi -->
 <div class="mt-6 grid grid-cols-2 gap-4">
   <div class="stat-readout surface-card flex min-w-0 flex-col gap-1.5 p-4 sm:p-5">
     <span class="text-xs font-medium text-ink-soft">Akan datang</span>
@@ -33,6 +41,7 @@ if (!defined('APP_NAME')) {
   </div>
 </div>
 
+<!-- 2. Filter status booking (pil) dan filter periode waktu (auto-submit) -->
 <div class="mt-6 flex flex-wrap items-end justify-between gap-3">
   <div role="group" aria-label="Status booking" class="flex flex-wrap gap-2">
     <?php foreach ($allowedStatuses as $st): ?>
@@ -62,6 +71,7 @@ if (!defined('APP_NAME')) {
   </form>
 </div>
 
+<?php // 3. Daftar kartu booking pelanggan beserta panel form pembatalan inline bila memenuhi syarat ?>
 <?php if ($bookings === []): ?>
   <p class="mt-6 text-sm text-ink-soft">Belum ada booking pada filter ini.</p>
 <?php else: ?>
@@ -138,6 +148,7 @@ if (!defined('APP_NAME')) {
   </ul>
 <?php endif; ?>
 
+<?php // 4. Navigasi paginasi daftar booking ?>
 <?php if ($lastPage > 1): ?>
   <div class="mt-4 flex items-center gap-3 text-sm">
     <?php if ($currentPage > 1): ?>

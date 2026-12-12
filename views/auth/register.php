@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Formulir Registrasi Akun (views/auth/register.php)
+ * Menyediakan pilihan tipe akun (Customer / Pemilik Venue) serta input identitas & password.
+ */
 /** @var array{account_type: string, name: string, email: string, phone: string} $values */
 /** @var array<string, string> $errors */
 ?>
@@ -17,6 +23,7 @@ if (!defined('APP_NAME')) {
     <form method="post" action="<?= e(base_url('register.php')) ?>" class="mt-6 space-y-4" novalidate>
       <?= csrf_field() ?>
 
+      <!-- Pilihan peran pendaftaran publik (hanya Customer atau Pemilik Venue) -->
       <fieldset class="space-y-2">
         <legend class="text-sm font-medium text-ink">Tipe Akun</legend>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -50,6 +57,7 @@ if (!defined('APP_NAME')) {
         </div>
       </fieldset>
 
+      <!-- Input data diri dan kredensial password beserta pesan validasi per field -->
       <label class="block text-sm font-medium text-ink">
         Nama Lengkap
         <input

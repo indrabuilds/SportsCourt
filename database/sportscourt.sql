@@ -17,6 +17,7 @@
 --   - Admin       : admin@sportscourt.test (atau admin@demo.test)
 -- =============================================================================
 
+-- Inisialisasi sesi import: paksa UTF-8 penuh, UTC (+00:00), dan tunda pengecekan FK sementara
 SET NAMES utf8mb4;
 SET TIME_ZONE = '+00:00';
 SET FOREIGN_KEY_CHECKS = 0;
@@ -24,6 +25,8 @@ SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';
 
 -- -----------------------------------------------------------------------------
 -- 1. Tabel `users`
+-- Menyimpan seluruh akun pengguna (customer, owner, admin), hash bcrypt password,
+-- serta status moderasi (active/suspended). Email unik diindeks untuk autentikasi.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
@@ -52,6 +55,8 @@ INSERT INTO `users` (`id`, `name`, `email`, `phone`, `email_verified_at`, `passw
 
 -- -----------------------------------------------------------------------------
 -- 2. Tabel `sports`
+-- Data master kategori olahraga (Badminton, Futsal, Basket, Tenis, Padel).
+-- Menonaktifkan kategori (is_active=0) menyembunyikannya dari filter tanpa memutus FK.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `sports`;
 CREATE TABLE `sports` (
@@ -75,6 +80,8 @@ INSERT INTO `sports` (`id`, `name`, `slug`, `is_active`, `created_at`, `updated_
 
 -- -----------------------------------------------------------------------------
 -- 3. Tabel `venues`
+-- Profil fasilitas olahraga milik owner beserta alur moderasi (pending_verification,
+-- approved, rejected, suspended), zona waktu lokal Indonesia, fasilitas JSON, dan soft-delete.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `venues`;
 CREATE TABLE `venues` (
@@ -121,6 +128,7 @@ INSERT INTO `venues` (`id`, `owner_id`, `name`, `slug`, `description`, `address`
 
 -- -----------------------------------------------------------------------------
 -- 4. Tabel `venue_images`
+-- Galeri foto venue (maksimal 5 foto/venue). Foto sort_order terkecil menjadi sampul utama.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `venue_images`;
 CREATE TABLE `venue_images` (
@@ -137,6 +145,8 @@ CREATE TABLE `venue_images` (
 
 -- -----------------------------------------------------------------------------
 -- 5. Tabel `operating_hours`
+-- Jam operasional mingguan per venue untuk 7 hari ISO-8601 (1=Senin .. 7=Minggu).
+-- Kombinasi (venue_id, day_of_week) bersifat unik.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `operating_hours`;
 CREATE TABLE `operating_hours` (
@@ -227,6 +237,8 @@ INSERT INTO `operating_hours` (`id`, `venue_id`, `day_of_week`, `is_closed`, `op
 
 -- -----------------------------------------------------------------------------
 -- 6. Tabel `courts`
+-- Daftar lapangan pada setiap venue, relasi kategori olahraga, tarif per jam (DECIMAL),
+-- status aktif, dan dukungan soft-delete agar histori booking lama tetap utuh.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `courts`;
 CREATE TABLE `courts` (
@@ -287,6 +299,8 @@ INSERT INTO `courts` (`id`, `venue_id`, `sport_id`, `name`, `description`, `pric
 
 -- -----------------------------------------------------------------------------
 -- 7. Tabel `court_blocks`
+-- Blokir jadwal lapangan oleh pemilik (perawatan/turnamen internal) dalam interval UTC.
+-- Diindeks pada (court_id, start_at, end_at) untuk cek irisan jadwal secara cepat.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `court_blocks`;
 CREATE TABLE `court_blocks` (
@@ -310,6 +324,8 @@ INSERT INTO `court_blocks` (`id`, `court_id`, `start_at`, `end_at`, `reason`, `c
 
 -- -----------------------------------------------------------------------------
 -- 8. Tabel `bookings`
+-- Transaksi pemesanan lapangan berinterval setengah-terbuka UTC [start_at, end_at),
+-- snapshot tarif per jam & total harga server-side, status siklus hidup, dan batas expires_at.
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `bookings`;
 CREATE TABLE `bookings` (
@@ -347,6 +363,7 @@ INSERT INTO `bookings` (`id`, `code`, `user_id`, `court_id`, `start_at`, `end_at
 
 -- -----------------------------------------------------------------------------
 -- 9. Tabel `booking_status_histories`
+-- Audit trail kronologis setiap transisi status booking (aktor pengguna atau NULL jika sistem).
 -- -----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `booking_status_histories`;
 CREATE TABLE `booking_status_histories` (
@@ -380,4 +397,5 @@ INSERT INTO `booking_status_histories` (`id`, `booking_id`, `from_status`, `to_s
 (13, 7, NULL, 'pending', 2, NULL, '2026-12-09 04:36:58'),
 (14, 7, 'pending', 'confirmed', 3, NULL, '2026-12-09 04:41:58');
 
+-- Aktifkan kembali pemeriksaan integritas Foreign Key setelah seluruh tabel & seed selesai diimpor
 SET FOREIGN_KEY_CHECKS = 1;

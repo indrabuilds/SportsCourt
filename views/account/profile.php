@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Pengaturan Profil & Password (views/account/profile.php)
+ * Menampilkan ringkasan akun, form edit identitas (nama/HP), dan form ubah password.
+ */
 /** @var array<string, mixed> $user */
 /** @var string $nameValue */
 /** @var string $phoneValue */
@@ -18,6 +24,7 @@ if (!defined('APP_NAME')) {
     <p class="mt-1 text-sm text-ink-soft">Kelola informasi pribadi dan keamanan akun Anda.</p>
   </div>
 
+  <!-- 1. Ringkasan identitas akun baca-saja (email, peran, dan status aktif) -->
   <section class="surface-card rounded-2xl p-6 shadow-xs">
     <h2 class="font-display text-base font-bold tracking-[-0.015em] text-ink">Informasi Akun</h2>
     <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-3">
@@ -40,6 +47,7 @@ if (!defined('APP_NAME')) {
     </dl>
   </section>
 
+  <!-- 2. Formulir pembaruan nama lengkap dan nomor HP pengguna -->
   <section class="surface-card rounded-2xl p-6 shadow-xs">
     <h2 class="font-display text-base font-bold tracking-[-0.015em] text-ink">Edit Profil</h2>
     <form method="post" action="<?= e(base_url('profile.php')) ?>" class="mt-4 space-y-4" novalidate>
@@ -91,6 +99,7 @@ if (!defined('APP_NAME')) {
     </form>
   </section>
 
+  <!-- 3. Formulir pembaruan password dengan verifikasi password lama -->
   <section class="surface-card rounded-2xl p-6 shadow-xs">
     <h2 class="font-display text-base font-bold tracking-[-0.015em] text-ink">Ubah Password</h2>
     <form method="post" action="<?= e(base_url('profile.php')) ?>" class="mt-4 space-y-4" novalidate>

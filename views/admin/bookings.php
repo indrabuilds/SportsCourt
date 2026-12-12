@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Pantauan Booking Global Admin (views/admin/bookings.php)
+ * Menyediakan filter read-only (status, venue, rentang tanggal), daftar transaksi, dan paginasi.
+ */
 /** @var array<int, string> $allowedStatuses */
 /** @var string $filterStatus */
 /** @var int $filterVenueId */
@@ -25,6 +31,7 @@ if (!defined('APP_NAME')) {
   </p>
 </div>
 
+<!-- 1. Form filter pantauan global berdasarkan status, venue, dan rentang tanggal -->
 <form method="get" action="<?= e(base_url('admin_bookings.php')) ?>" class="surface-card mt-6 grid items-end gap-3 p-4 sm:grid-cols-5">
   <label class="block text-sm font-medium text-ink">
     Status
@@ -63,6 +70,7 @@ if (!defined('APP_NAME')) {
   </div>
 </form>
 
+<?php // 2. Daftar transaksi booking global (klik untuk melihat lini masa audit status) ?>
 <?php if ($bookings === []): ?>
   <p class="mt-6 text-sm text-ink-soft">Tidak ada booking pada filter ini.</p>
 <?php else: ?>
@@ -89,6 +97,7 @@ if (!defined('APP_NAME')) {
   </ul>
 <?php endif; ?>
 
+<?php // 3. Kontrol paginasi pantauan booking ?>
 <?php if ($lastPage > 1): ?>
   <div class="mt-4 flex items-center gap-3 text-sm">
     <?php if ($currentPage > 1): ?>

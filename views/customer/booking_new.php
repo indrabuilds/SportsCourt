@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Formulir Pengajuan Booking (views/customer/booking_new.php)
+ * Menampilkan matriks slot jam pada tanggal terpilih, ringkasan tarif & durasi (preview JS),
+ * serta kartu konfirmasi kode booking setelah pengajuan berhasil.
+ */
 /** @var bool $hasSelection */
 /** @var int $venueId */
 /** @var int $courtId */
@@ -24,6 +31,7 @@ $slotLabels = [
     'past'      => 'Lewat',
 ];
 
+// Format tanggal YYYY-MM-DD menjadi label lengkap berbahasa Indonesia (misal: Senin, 12 Desember 2026)
 $monthsId = [
     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
     5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
@@ -60,6 +68,7 @@ if ($hasSelection) {
 
   <?php if ($venue === null || $court === null): ?>
     <p class="mt-6 text-taken" role="alert">Lapangan ini tidak bisa dipesan dari halaman publik.</p>
+  <?php // Tampilan kartu sukses setelah booking berhasil disimpan di server ?>
   <?php elseif ($createdBooking !== null): ?>
     <section class="surface-card mt-6 max-w-xl space-y-3 p-6" role="status">
       <h2 class="section-title flex items-center gap-2">
@@ -96,6 +105,7 @@ if ($hasSelection) {
       <input type="hidden" name="date" value="<?= e($date) ?>">
       <input type="hidden" name="hour" value="<?= $hour ?>">
 
+      <!-- Kolom kiri: matriks slot ketersediaan untuk memeriksa atau berpindah jam mulai -->
       <section class="surface-card space-y-5 p-5 sm:p-6" aria-labelledby="booking-availability">
         <dl class="grid gap-3 sm:grid-cols-2">
           <div class="rounded-md bg-panel p-3">
@@ -150,6 +160,7 @@ if ($hasSelection) {
         <?php endif; ?>
       </section>
 
+      <!-- Kolom kanan: ringkasan pesanan, pilihan durasi, catatan, dan estimasi total harga -->
       <aside class="booking-summary surface-card space-y-5 p-5 sm:p-6" aria-labelledby="booking-summary">
         <h2 id="booking-summary" class="section-title">Ringkasan Pengajuan</h2>
         <dl class="space-y-2 rounded-md bg-panel p-4">

@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Dashboard Pemilik Venue (views/owner/dashboard.php)
+ * Menampilkan 4 metrik KPI utama pemilik, daftar 5 booking terbaru, dan pintasan navigasi.
+ */
 /** @var int $venuesCount */
 /** @var int $courtsCount */
 /** @var int $pendingBookingsCount */
@@ -15,6 +21,7 @@ if (!defined('APP_NAME')) {
   <p class="mt-2 text-ink-soft">Pantau venue, lapangan, dan permintaan booking dari pelanggan.</p>
 </div>
 
+<!-- 1. Ringkasan 4 metrik KPI (venue, lapangan, antrean pending, booking terkonfirmasi) -->
 <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
   <div class="stat-readout surface-card flex min-w-0 flex-col gap-1.5 p-4 sm:p-5">
     <span class="text-xs font-medium text-ink-soft">Total venue saya</span>
@@ -34,6 +41,7 @@ if (!defined('APP_NAME')) {
   </div>
 </div>
 
+<!-- 2. Kolom kiri: daftar 5 booking terbaru; kolom kanan: tautan akses cepat manajemen -->
 <div class="mt-8 grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
   <section class="surface-card p-5 sm:p-6">
     <h2 class="section-title">Booking Terbaru</h2>

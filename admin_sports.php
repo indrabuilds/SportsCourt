@@ -7,12 +7,15 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Hanya admin yang boleh mengelola data master kategori olahraga
 require_role('admin');
 
+// Tangani aksi POST: tambah kategori baru, ubah nama kategori, atau aktif/nonaktifkan kategori
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
 
+    // Aksi 1: Tambah kategori olahraga baru dengan slug unik dan validasi duplikat nama
     if ($action === 'create_sport') {
         $name = trim((string) ($_POST['name'] ?? ''));
         if ($name === '' || mb_strlen($name) > 50) {
@@ -46,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin_sports.php');
     }
 
+    // Aksi 2: Ubah nama kategori olahraga (slug tetap stabil agar tautan tidak rusak)
     if ($action === 'rename_sport') {
         $sportId = (int) ($_POST['sport_id'] ?? 0);
         $name = trim((string) ($_POST['name'] ?? ''));
@@ -65,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('admin_sports.php');
     }
 
+    // Aksi 3: Toggle status aktif/nonaktif tanpa menghapus relasi lapangan lama
     if ($action === 'toggle_sport') {
         $sportId = (int) ($_POST['sport_id'] ?? 0);
         $row = db_query_one('SELECT id, is_active FROM sports WHERE id = ? LIMIT 1', 'i', [$sportId]);
@@ -78,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Muat seluruh master kategori olahraga beserta jumlah lapangan aktif yang memakainya
 $sports = db_query_all(
     'SELECT s.*,
             (SELECT COUNT(*) FROM courts c WHERE c.sport_id = s.id AND c.deleted_at IS NULL) AS courts_count

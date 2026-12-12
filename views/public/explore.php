@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Jelajah & Pencarian Venue (views/public/explore.php)
+ * Menampilkan formulir pencarian (kata kunci, kota, rentang harga), tab kategori olahraga,
+ * grid kartu venue terverifikasi, serta navigasi paginasi.
+ */
 /** @var array<int, string> $cities */
 /** @var array<int, array<string, mixed>> $sportRows */
 /** @var array<int, array{label: string, min: ?float, max: ?float}> $priceRanges */
@@ -20,6 +27,7 @@ if (!defined('APP_NAME')) {
 
 $filterControlClass = 'w-full rounded-[10px] border border-line bg-surface py-2.5 text-sm/5 text-ink placeholder:text-ink-soft/75 transition-colors hover:border-primary/45 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 ?>
+<!-- 1. Header halaman dan formulir filter pencarian (kata kunci, kota, rentang harga) -->
 <div class="explore-intro">
   <header class="explore-heading">
     <h1>Jelajah lapangan</h1>
@@ -75,6 +83,7 @@ $filterControlClass = 'w-full rounded-[10px] border border-line bg-surface py-2.
   </form>
 </div>
 
+<!-- 2. Tab filter kategori olahraga (auto-submit) dan indikator total hasil -->
 <div class="explore-filters">
   <fieldset class="explore-sport-filter">
     <legend class="sr-only">Olahraga</legend>
@@ -116,6 +125,7 @@ $filterControlClass = 'w-full rounded-[10px] border border-line bg-surface py-2.
   <?php endif; ?>
 </div>
 
+<?php // 3. Grid kartu venue hasil pencarian atau pesan kosong ?>
 <?php if ($venues === []): ?>
   <p class="py-6 text-ink-soft" role="status">Tidak ada venue yang cocok. Coba ubah kata kunci atau filter.</p>
 <?php else: ?>
@@ -152,6 +162,7 @@ $filterControlClass = 'w-full rounded-[10px] border border-line bg-surface py-2.
   </ul>
 <?php endif; ?>
 
+<?php // 4. Navigasi paginasi dengan mempertahankan seluruh parameter filter aktif ?>
 <?php if ($lastPage > 1): ?>
   <?php
   $pageNumbers = array_values(array_unique([

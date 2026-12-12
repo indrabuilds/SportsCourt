@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Halaman Error HTTP Seragam (views/errors/error.php)
+ * Digunakan oleh render_error_page() untuk merender status 403 Forbidden dan 404 Not Found.
+ */
 /** @var int $errorStatus */
 /** @var string $errorBadge */
 /** @var string $errorHeading */
@@ -12,6 +18,7 @@ if (!defined('APP_NAME')) {
 /** @var string $errorBackLabel */
 /** @var bool $errorCentered */
 ?>
+<?php // Pilih tata letak kartu terpusat (403 RBAC) atau header standar (404 halaman/entitas tidak ditemukan) ?>
 <?php if ($errorCentered): ?>
   <section class="surface-card mx-auto max-w-lg p-6 sm:p-8 text-center">
     <?php if ($errorBadge !== ''): ?>

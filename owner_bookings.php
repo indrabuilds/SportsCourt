@@ -7,11 +7,13 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan hanya pemilik venue yang mengakses dan perbarui status booking jatuh tempo
 $owner = require_role('owner');
 sweep_due_bookings();
 
 $ownerId = (int) $owner['id'];
 
+// 1. Proses aksi transisi status booking oleh owner (confirm, reject, atau cancel dengan alasan)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
@@ -32,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('owner_bookings.php');
 }
 
+// 2. Muat daftar venue milik owner dan validasi filter venue/court/status/tanggal dari GET
 $ownerVenues = db_query_all(
     'SELECT id, name, timezone FROM venues WHERE owner_id = ? AND deleted_at IS NULL ORDER BY name ASC',
     'i',
@@ -65,6 +68,7 @@ $filterStatus = in_array((string) ($_GET['status'] ?? ''), $allowedStatuses, tru
 $dateFrom = trim((string) ($_GET['date_from'] ?? ''));
 $dateTo = trim((string) ($_GET['date_to'] ?? ''));
 
+// 3. Susun query filter dinamis (rentang tanggal lokal dikonversi ke UTC) dan paginasi 10 baris
 $where = ['v.owner_id = ?'];
 $types = 'i';
 $params = [$ownerId];
@@ -135,6 +139,7 @@ $bookings = db_query_all(
     array_merge($params, [$perPage, $offset])
 );
 
+// Helper pembangun URL paginasi dengan mempertahankan seluruh filter pencarian aktif
 $buildOwnerBookingsUrl = static function (int $targetPage) use ($filterVenueId, $filterCourtId, $filterStatus, $dateFrom, $dateTo): string {
     $q = [];
     if ($filterVenueId > 0) {

@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
 if (!defined('APP_NAME')) {
     http_response_code(403);
     exit;
 }
+
+/**
+ * SportsCourt — View Detail Moderasi Venue Admin (views/admin/venue_detail.php)
+ * Menampilkan profil & pemilik venue, galeri foto, daftar lapangan, jam operasional,
+ * serta panel aksi moderasi state-machine (approve, reject, suspend, reactivate).
+ */
 /** @var array<string, mixed> $venue */
 /** @var int $detailId */
 /** @var array<int, array<string, mixed>> $courts */
@@ -29,6 +36,7 @@ $facilities = is_array($rawFacilities) ? $rawFacilities : [];
   <?php endif; ?>
 </div>
 
+<!-- Kolom kiri: profil pemilik, alamat, fasilitas, galeri foto, dan daftar lapangan terdaftar -->
 <div class="mt-6 grid items-start gap-6 lg:grid-cols-[7fr_5fr]">
   <div class="space-y-6">
     <section class="surface-card p-5 sm:p-6">
@@ -106,6 +114,7 @@ $facilities = is_array($rawFacilities) ? $rawFacilities : [];
     </section>
   </div>
 
+  <!-- Kolom kanan: panel aksi moderasi state-machine (CSRF) dan ringkasan jam operasional -->
   <aside class="space-y-6">
     <section class="surface-card space-y-4 p-5 sm:p-6">
       <h2 class="section-title">Tindakan Moderasi</h2>
