@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
 /** @var array<string, mixed> $venue */
 /** @var int $venueId */
 /** @var array<string, mixed>|null $court */

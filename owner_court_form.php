@@ -18,13 +18,13 @@ $venue = $venueId > 0
     : null;
 
 if ($venue === null) {
-    http_response_code(404);
-    $pageTitle = 'Venue tidak ditemukan';
-    require __DIR__ . '/includes/header.php';
-    echo '<div class="page-intro"><h1 class="page-title">Venue tidak ditemukan</h1>'
-        . '<a href="' . e(base_url('owner_venues.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali</a></div>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    render_error_page(
+        404,
+        'Venue tidak ditemukan',
+        '',
+        'owner_venues.php',
+        'Kembali'
+    );
 }
 
 $court = null;
@@ -35,13 +35,13 @@ if ($courtId > 0) {
         [$courtId, $venueId]
     );
     if ($court === null) {
-        http_response_code(404);
-        $pageTitle = 'Lapangan tidak ditemukan';
-        require __DIR__ . '/includes/header.php';
-        echo '<div class="page-intro"><h1 class="page-title">Lapangan tidak ditemukan</h1>'
-            . '<a href="' . e(base_url('owner_venue_detail.php?id=' . $venueId)) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke venue</a></div>';
-        require __DIR__ . '/includes/footer.php';
-        exit;
+        render_error_page(
+            404,
+            'Lapangan tidak ditemukan',
+            '',
+            'owner_venue_detail.php?id=' . $venueId,
+            'Kembali ke venue'
+        );
     }
 }
 

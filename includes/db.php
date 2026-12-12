@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Koneksi Database & Helper Prepared Statement (MySQLi)
  * Seluruh query parameter wajib memakai prepared statement untuk mencegah SQL Injection.

@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Reusable Header & Sticky Frosted-Glass Navbar (header.php)
  * Variabel opsional sebelum include:

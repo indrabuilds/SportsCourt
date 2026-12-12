@@ -1,36 +1,53 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Autentikasi, Manajemen Session, Proteksi CSRF & Otorisasi Peran
  */
 require_once __DIR__ . '/helpers.php';
 
 /**
- * Inisialisasi PHP session dengan atribut cookie aman (HttpOnly + SameSite=Lax).
+ * Inisialisasi PHP session dengan atribut cookie aman (HttpOnly + SameSite=Lax) serta idle timeout.
  */
 function init_session(): void
 {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
+
+        session_name('sportscourt_session');
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path'     => '/',
+            'domain'   => '',
+            'secure'   => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
     }
 
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
-
-    session_name('sportscourt_session');
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'domain'   => '',
-        'secure'   => $isHttps,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
+    if (PHP_SAPI !== 'cli') {
+        $now = time();
+        $lastActivity = (int) ($_SESSION['last_activity'] ?? 0);
+        if (!empty($_SESSION['user_id']) && $lastActivity > 0 && ($now - $lastActivity) > SESSION_IDLE_TIMEOUT_SECONDS) {
+            $_SESSION = [];
+            if (!headers_sent()) {
+                session_regenerate_id(true);
+            }
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            set_flash('error', 'Sesi Anda telah berakhir karena tidak aktif. Silakan masuk kembali.');
+        }
+        $_SESSION['last_activity'] = $now;
+    }
 }
 
 init_session();
@@ -91,13 +108,13 @@ function current_user(bool $refresh = false): ?array
     }
 
     $row = db_query_one(
-        'SELECT id, name, email, phone, role, status, created_at FROM users WHERE id = ? LIMIT 1',
+        'SELECT id, name, email, phone, password, role, status, created_at FROM users WHERE id = ? LIMIT 1',
         'i',
         [$userId]
     );
 
     if ($row === null || $row['status'] !== 'active') {
-        unset($_SESSION['user_id']);
+        unset($_SESSION['user_id'], $_SESSION['pw_hash_fp']);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $user = null;
         if ($row !== null && $row['status'] === 'suspended') {
@@ -106,6 +123,23 @@ function current_user(bool $refresh = false): ?array
         return null;
     }
 
+    $currentFp = hash('sha256', (string) $row['password']);
+    $sessionFp = (string) ($_SESSION['pw_hash_fp'] ?? '');
+    if ($sessionFp !== '' && !hash_equals($sessionFp, $currentFp)) {
+        unset($_SESSION['user_id'], $_SESSION['pw_hash_fp']);
+        if (!headers_sent()) {
+            session_regenerate_id(true);
+        }
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        set_flash('error', 'Sesi berakhir karena password akun telah diperbarui. Silakan masuk kembali.');
+        $user = null;
+        return null;
+    }
+    if ($sessionFp === '') {
+        $_SESSION['pw_hash_fp'] = $currentFp;
+    }
+
+    unset($row['password']);
     $user = $row;
     return $user;
 }
@@ -162,28 +196,28 @@ function require_role(string ...$allowedRoles): array
 {
     $user = require_login();
     if (!in_array((string) $user['role'], $allowedRoles, true)) {
-        http_response_code(403);
-        $pageTitle = 'Akses Ditolak';
-        $compactMain = true;
-        require __DIR__ . '/header.php';
-        echo '<section class="surface-card mx-auto max-w-lg p-6 sm:p-8 text-center">'
-            . '<p class="text-xs font-semibold uppercase tracking-wider text-taken">403 Forbidden</p>'
-            . '<h1 class="page-title mt-2">Akses ditolak</h1>'
-            . '<p class="mt-2 text-sm text-ink-soft">Akun Anda (' . e(role_label((string) $user['role'])) . ') tidak memiliki izin untuk membuka halaman ini.</p>'
-            . '<a href="' . e(base_url(home_route_for_role((string) $user['role']))) . '" class="sc-btn sc-btn-primary mt-5">Kembali ke Dashboard</a>'
-            . '</section>';
-        require __DIR__ . '/footer.php';
-        exit;
+        render_error_page(
+            403,
+            'Akses ditolak',
+            'Akun Anda (' . role_label((string) $user['role']) . ') tidak memiliki izin untuk membuka halaman ini.',
+            home_route_for_role((string) $user['role']),
+            'Kembali ke Dashboard',
+            true,
+            '403 Forbidden'
+        );
     }
     return $user;
 }
 
 /**
- * Normalisasi email login termasuk dukungan alias demo (@demo.test -> @sportscourt.test).
+ * Normalisasi email login termasuk dukungan alias demo (@demo.test -> @sportscourt.test) jika aktif.
  */
 function canonical_login_email(string $email): string
 {
     $clean = strtolower(trim($email));
+    if (!APP_DEMO_ALIASES) {
+        return $clean;
+    }
     $aliases = [
         'andi@demo.test'  => 'andi@sportscourt.test',
         'bima@demo.test'  => 'bima@sportscourt.test',
@@ -195,21 +229,77 @@ function canonical_login_email(string $email): string
 }
 
 /**
- * Memproses autentikasi login email & password menggunakan bcrypt + rate limit sesi.
+ * Mengelola hitungan rate limit login lintas sesi berbasis file lock (per IP / per IP+email).
+ */
+function login_rate_limit_store(string $bucketKey, string $mode = 'check'): bool
+{
+    $path = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
+        . DIRECTORY_SEPARATOR
+        . 'sportscourt_rl_' . hash('sha256', $bucketKey) . '.json';
+
+    if ($mode === 'clear') {
+        if (is_file($path)) {
+            @unlink($path);
+        }
+        return false;
+    }
+
+    $fp = @fopen($path, 'c+');
+    if ($fp === false) {
+        return false;
+    }
+
+    $now = time();
+    $blocked = false;
+    if (flock($fp, LOCK_EX)) {
+        $raw = stream_get_contents($fp);
+        $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+        $timestamps = is_array($decoded) ? $decoded : [];
+        $timestamps = array_values(array_filter(
+            $timestamps,
+            static fn (mixed $ts): bool => is_int($ts) && ($now - $ts) < LOGIN_WINDOW_SECONDS
+        ));
+
+        if ($mode === 'hit') {
+            $timestamps[] = $now;
+        }
+        $blocked = count($timestamps) >= LOGIN_MAX_ATTEMPTS;
+
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, (string) json_encode($timestamps));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    }
+    fclose($fp);
+
+    return $blocked;
+}
+
+/**
+ * Memproses autentikasi login email & password menggunakan bcrypt + rate limit lintas sesi.
  *
  * @return array{ok: bool, user?: array<string, mixed>, error?: string}
  */
 function attempt_login(string $email, string $password): array
 {
     $now = time();
+    $canonical = canonical_login_email($email);
+    $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? 'cli');
+    $ipBucket = 'ip:' . $clientIp;
+    $pairBucket = 'pair:' . $clientIp . '|' . $canonical;
+
     $attempts = $_SESSION['login_attempts'] ?? [];
-    $attempts = array_values(array_filter($attempts, static fn (int $ts): bool => ($now - $ts) < 60));
-    if (count($attempts) >= 8) {
+    $attempts = array_values(array_filter($attempts, static fn (int $ts): bool => ($now - $ts) < LOGIN_WINDOW_SECONDS));
+    if (
+        count($attempts) >= LOGIN_MAX_ATTEMPTS
+        || login_rate_limit_store($ipBucket, 'check')
+        || ($canonical !== '' && login_rate_limit_store($pairBucket, 'check'))
+    ) {
         $_SESSION['login_attempts'] = $attempts;
         return ['ok' => false, 'error' => 'Terlalu banyak percobaan login. Silakan tunggu 1 menit.'];
     }
 
-    $canonical = canonical_login_email($email);
     if ($canonical === '' || $password === '') {
         return ['ok' => false, 'error' => 'Email dan password wajib diisi.'];
     }
@@ -220,9 +310,16 @@ function attempt_login(string $email, string $password): array
         [$canonical]
     );
 
-    if ($row === null || !password_verify($password, (string) $row['password'])) {
+    // Jalankan password_verify terhadap hash dummy bila akun tidak ditemukan untuk mencegah timing enumeration.
+    $dummyHash = '$2y$12$000000000000000000000uQfK6R3O6P5O2jQ3V5U9eS0rV5qJ9e9a';
+    $storedHash = $row !== null ? (string) $row['password'] : $dummyHash;
+    $passwordOk = password_verify($password, $storedHash);
+
+    if ($row === null || !$passwordOk) {
         $attempts[] = $now;
         $_SESSION['login_attempts'] = $attempts;
+        login_rate_limit_store($ipBucket, 'hit');
+        login_rate_limit_store($pairBucket, 'hit');
         return ['ok' => false, 'error' => 'Email atau password tidak sesuai.'];
     }
 
@@ -231,10 +328,13 @@ function attempt_login(string $email, string $password): array
     }
 
     unset($_SESSION['login_attempts']);
+    login_rate_limit_store($pairBucket, 'clear');
     if (!headers_sent()) {
         session_regenerate_id(true);
     }
     $_SESSION['user_id'] = (int) $row['id'];
+    $_SESSION['pw_hash_fp'] = hash('sha256', $storedHash);
+    $_SESSION['last_activity'] = $now;
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     unset($row['password']);
     current_user(true);
@@ -313,6 +413,8 @@ function register_account(array $input): array
         session_regenerate_id(true);
     }
     $_SESSION['user_id'] = $newId;
+    $_SESSION['pw_hash_fp'] = hash('sha256', $hash);
+    $_SESSION['last_activity'] = time();
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     $user = current_user(true);
 
@@ -327,7 +429,14 @@ function logout_user(): void
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        setcookie(session_name(), '', [
+            'expires'  => time() - 42000,
+            'path'     => $p['path'],
+            'domain'   => $p['domain'],
+            'secure'   => (bool) $p['secure'],
+            'httponly' => (bool) $p['httponly'],
+            'samesite' => $p['samesite'] ?: 'Lax',
+        ]);
     }
     session_destroy();
 }

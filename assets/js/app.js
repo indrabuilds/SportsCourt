@@ -33,6 +33,12 @@
 
   if (afterHero) {
     var revealTargets = Array.prototype.slice.call(afterHero.querySelectorAll('[data-reveal]'));
+    revealTargets.forEach(function (el) {
+      var delay = el.getAttribute('data-reveal-delay');
+      if (delay && /^[0-9]+(ms|s)$/.test(delay)) {
+        el.style.setProperty('--reveal-delay', delay);
+      }
+    });
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     var revealAll = function () {

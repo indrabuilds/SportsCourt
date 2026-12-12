@@ -27,13 +27,13 @@ if ($detailId > 0) {
     );
 
     if ($booking === null) {
-        http_response_code(404);
-        $pageTitle = 'Booking tidak ditemukan';
-        require __DIR__ . '/includes/header.php';
-        echo '<div class="page-intro"><h1 class="page-title">Booking tidak ditemukan</h1>'
-            . '<a href="' . e(base_url('admin_bookings.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke pantauan</a></div>';
-        require __DIR__ . '/includes/footer.php';
-        exit;
+        render_error_page(
+            404,
+            'Booking tidak ditemukan',
+            '',
+            'admin_bookings.php',
+            'Kembali ke pantauan'
+        );
     }
 
     $histories = db_query_all(

@@ -27,16 +27,13 @@ if ($venueId > 0) {
 }
 
 if ($venue === null) {
-    http_response_code(404);
-    $pageTitle = 'Venue tidak tersedia';
-    require __DIR__ . '/includes/header.php';
-    echo '<div class="page-intro">'
-        . '<h1 class="page-title">Venue tidak tersedia</h1>'
-        . '<p class="mt-2 text-ink-soft">Venue ini belum disetujui, sedang ditutup, atau tidak ada.</p>'
-        . '<a href="' . e(base_url('explore.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke jelajah</a>'
-        . '</div>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    render_error_page(
+        404,
+        'Venue tidak tersedia',
+        'Venue ini belum disetujui, sedang ditutup, atau tidak ada.',
+        'explore.php',
+        'Kembali ke jelajah'
+    );
 }
 
 $pageTitle = (string) $venue['name'];

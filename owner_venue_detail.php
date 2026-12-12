@@ -25,16 +25,13 @@ $venue = $venueId > 0
     : null;
 
 if ($venue === null) {
-    http_response_code(404);
-    $pageTitle = 'Venue tidak ditemukan';
-    require __DIR__ . '/includes/header.php';
-    echo '<div class="page-intro">'
-        . '<h1 class="page-title">Venue tidak ditemukan</h1>'
-        . '<p class="mt-2 text-ink-soft">Venue ini tidak ada atau bukan milik akun Anda.</p>'
-        . '<a href="' . e(base_url('owner_venues.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke daftar venue</a>'
-        . '</div>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    render_error_page(
+        404,
+        'Venue tidak ditemukan',
+        'Venue ini tidak ada atau bukan milik akun Anda.',
+        'owner_venues.php',
+        'Kembali ke daftar venue'
+    );
 }
 
 $isSuspended = ($venue['status'] === 'suspended');

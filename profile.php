@@ -66,6 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!headers_sent()) {
                 session_regenerate_id(true);
             }
+            $_SESSION['pw_hash_fp'] = hash('sha256', $hash);
+            $_SESSION['last_activity'] = time();
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             $passwordStatus = ['type' => 'success', 'message' => 'Password berhasil diubah.'];
         }

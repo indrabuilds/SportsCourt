@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
 /** @var array<int, array{slug: string, name: string, image: string}> $landingSports */
 /** @var array<int, array{heading: string, detail: string}> $bookingSteps */
 /** @var array<string, mixed>|null $currentUser */
@@ -42,7 +46,7 @@ declare(strict_types=1);
         <h2 id="sport-heading" data-reveal="left">Pilih olahraga</h2>
         <ul data-sport-list>
           <?php foreach ($landingSports as $idx => $sport): ?>
-            <li data-reveal="left" style="--reveal-delay: <?= 80 + ($idx * 70) ?>ms">
+            <li data-reveal="left" data-reveal-delay="<?= 80 + ($idx * 70) ?>ms">
               <a
                 href="<?= e(base_url('explore.php?city=&sport=' . urlencode($sport['slug']))) ?>"
                 data-sport-trigger="<?= e($sport['slug']) ?>"
@@ -55,7 +59,7 @@ declare(strict_types=1);
         </ul>
       </div>
 
-      <div class="landing-sports-media" data-reveal="media-right" style="--reveal-delay: 120ms">
+      <div class="landing-sports-media" data-reveal="media-right" data-reveal-delay="120ms">
         <img
           src="<?= e(base_url('assets/img/club-sports-landscape-hd.webp')) ?>"
           alt=""
@@ -86,7 +90,7 @@ declare(strict_types=1);
       <h2 id="booking-heading" data-reveal="up">Cara booking</h2>
       <ol class="landing-booking-steps" role="list">
         <?php foreach ($bookingSteps as $idx => $step): ?>
-          <li data-reveal="up" style="--reveal-delay: <?= 90 + ($idx * 100) ?>ms">
+          <li data-reveal="up" data-reveal-delay="<?= 90 + ($idx * 100) ?>ms">
             <h3><?= e($step['heading']) ?></h3>
             <p><?= e($step['detail']) ?></p>
           </li>
@@ -112,7 +116,7 @@ declare(strict_types=1);
         <h2 id="owner-heading">Punya lapangan?</h2>
         <p>Atur tarif dan jam operasional, lalu kelola booking yang masuk.</p>
       </div>
-      <div class="landing-owner-cta" data-reveal="right" style="--reveal-delay: 120ms">
+      <div class="landing-owner-cta" data-reveal="right" data-reveal-delay="120ms">
         <a
           href="<?= e(base_url($currentUser !== null ? 'owner_venues.php?action=new' : 'register.php?type=owner')) ?>"
           class="landing-action"

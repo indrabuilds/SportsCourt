@@ -40,11 +40,16 @@ $ownerVenues = db_query_all(
 
 $filterVenueId = (int) ($_GET['venue_id'] ?? 0);
 $selectedVenueTz = 'Asia/Jakarta';
+$ownsFilterVenue = false;
 foreach ($ownerVenues as $ov) {
     if ((int) $ov['id'] === $filterVenueId) {
         $selectedVenueTz = (string) $ov['timezone'];
+        $ownsFilterVenue = true;
         break;
     }
+}
+if (!$ownsFilterVenue) {
+    $filterVenueId = 0;
 }
 
 $venueCourts = $filterVenueId > 0
