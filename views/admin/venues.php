@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Daftar Moderasi Venue Admin (views/admin/venues.php)
+ * Menampilkan filter pencarian nama/kota/status, antrean venue terprioritas, dan paginasi.
+ */
 /** @var array<int, string> $allowedStatuses */
 /** @var string $filterStatus */
 /** @var string $filterQ */
@@ -16,6 +26,7 @@ declare(strict_types=1);
   </p>
 </div>
 
+<!-- 1. Filter daftar venue moderasi berdasarkan nama, kota, dan status verifikasi -->
 <form method="get" action="<?= e(base_url('admin_venues.php')) ?>" class="surface-card mt-6 grid items-end gap-3 p-4 sm:grid-cols-4">
   <label class="block text-sm font-medium text-ink">
     Nama Venue
@@ -41,6 +52,7 @@ declare(strict_types=1);
   <button type="submit" class="sc-btn sc-btn-primary">Cari</button>
 </form>
 
+<?php // 2. Daftar kartu venue untuk diperiksa admin ?>
 <?php if ($venues === []): ?>
   <p class="mt-6 text-sm text-ink-soft">Tidak ada venue pada filter ini.</p>
 <?php else: ?>
@@ -69,6 +81,7 @@ declare(strict_types=1);
   </ul>
 <?php endif; ?>
 
+<?php // 3. Kontrol paginasi daftar venue ?>
 <?php if ($lastPage > 1): ?>
   <div class="mt-4 flex items-center gap-3 text-sm">
     <?php if ($currentPage > 1): ?>

@@ -1,10 +1,45 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke file utilitas internal
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Fungsi Utilitas Umum, Sanitasi Output, Zona Waktu & Media Upload
  */
 require_once __DIR__ . '/db.php';
+
+/**
+ * Mengirim HTTP security headers standar (CSP ketat tanpa unsafe-inline, anti-clickjacking, nosniff).
+ */
+function send_security_headers(): void
+{
+    static $sent = false;
+    if ($sent || PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $sent = true;
+
+    // Terapkan kebijakan CSP ketat, proteksi clickjacking, MIME sniffing, dan pembatasan sensor perangkat
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+    header('X-Frame-Options: DENY');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
+    // Aktifkan HSTS hanya saat request datang melalui HTTPS
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
+    if ($isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+// Kirim security headers segera saat file helper dimuat pada request HTTP
+send_security_headers();
 
 /**
  * Escape string untuk mencegah Cross-Site Scripting (XSS) saat menampilkan data ke HTML.
@@ -22,7 +57,8 @@ function base_url(string $path = ''): string
     static $base = null;
     if ($base === null) {
         $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-        $dir = rtrim(dirname($scriptName), '/');
+        // Normalisasi hasil dirname() ke forward slash agar tidak menghasilkan '\' di Windows (php -S)
+        $dir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
         $base = ($dir === '' || $dir === '.') ? '' : $dir;
     }
     if ($path === '') {
@@ -32,14 +68,49 @@ function base_url(string $path = ''): string
 }
 
 /**
- * Redirect aman ke halaman internal aplikasi.
+ * Redirect aman ke halaman internal aplikasi (menolak skema eksternal, //evil.com, dan CRLF).
  */
 function redirect(string $path): never
 {
-    $target = str_starts_with($path, 'http://') || str_starts_with($path, 'https://')
+    // Tolak karakter kontrol CRLF/NUL dan URL eksternal (mencegah open redirect & header injection)
+    $hasControlChars = preg_match('/[\r\n\0]/', $path) === 1;
+    $clean = trim($path);
+    $isUnsafe = $hasControlChars
+        || $clean === ''
+        || preg_match('#^(?:[a-z][a-z0-9+.-]*:|//|\\\\)#i', $clean) === 1;
+    $target = $isUnsafe
         ? base_url('index.php')
-        : (str_starts_with($path, '/') ? $path : base_url($path));
+        : (str_starts_with($clean, '/') ? $clean : base_url($clean));
     header('Location: ' . $target);
+    exit;
+}
+
+/**
+ * Merender halaman error HTTP (403 / 404) secara seragam menggunakan template views/errors/error.php.
+ */
+function render_error_page(
+    int $status,
+    string $title,
+    string $message,
+    string $backUrl,
+    string $backLabel,
+    bool $centered = false,
+    string $badge = ''
+): never {
+    http_response_code($status);
+    $pageTitle = $title;
+    $compactMain = $centered;
+    $errorStatus = $status;
+    $errorBadge = $badge;
+    $errorHeading = $title;
+    $errorMessage = $message;
+    $errorBackUrl = $backUrl;
+    $errorBackLabel = $backLabel;
+    $errorCentered = $centered;
+
+    require __DIR__ . '/header.php';
+    require dirname(__DIR__) . '/views/errors/error.php';
+    require __DIR__ . '/footer.php';
     exit;
 }
 
@@ -316,6 +387,42 @@ function unique_venue_slug(string $name): string
 }
 
 /**
+ * Menyimpan ulang gambar via GD agar metadata EXIF/GPS terhapus dan file polyglot ternetralisir.
+ */
+function reencode_uploaded_image(string $srcPath, string $destPath, string $mime): bool
+{
+    if (!extension_loaded('gd')) {
+        return false;
+    }
+
+    $img = match ($mime) {
+        'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($srcPath) : false,
+        'image/png'  => function_exists('imagecreatefrompng') ? @imagecreatefrompng($srcPath) : false,
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false,
+        default      => false,
+    };
+
+    if ($img === false) {
+        return false;
+    }
+
+    if ($mime === 'image/png' || $mime === 'image/webp') {
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+    }
+
+    $saved = match ($mime) {
+        'image/jpeg' => function_exists('imagejpeg') ? @imagejpeg($img, $destPath, 88) : false,
+        'image/png'  => function_exists('imagepng') ? @imagepng($img, $destPath, 6) : false,
+        'image/webp' => function_exists('imagewebp') ? @imagewebp($img, $destPath, 88) : false,
+        default      => false,
+    };
+
+    imagedestroy($img);
+    return $saved;
+}
+
+/**
  * Memvalidasi dan menyimpan file foto unggahan (JPG/PNG/WebP <= 2 MB, bukan SVG).
  *
  * @param array<string, mixed> $file
@@ -323,6 +430,7 @@ function unique_venue_slug(string $name): string
  */
 function save_uploaded_image(array $file, string $subdir): array
 {
+    // 1. Validasi status unggahan PHP dan batas ukuran file (maksimal 2 MB)
     if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
         return ['ok' => false, 'error' => 'File foto gagal diunggah atau ukuran melebihi batas.'];
     }
@@ -330,7 +438,18 @@ function save_uploaded_image(array $file, string $subdir): array
         return ['ok' => false, 'error' => 'Ukuran foto maksimal 2 MB.'];
     }
 
-    $tmpPath = (string) $file['tmp_name'];
+    // 2. Pastikan subdirektori tujuan hanya karakter aman (anti path traversal) dan file benar hasil HTTP upload
+    $relDir = trim($subdir, '/');
+    if ($relDir === '' || !preg_match('/^[a-z0-9_-]+$/i', $relDir)) {
+        return ['ok' => false, 'error' => 'Direktori unggahan tidak valid.'];
+    }
+
+    $tmpPath = (string) ($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        return ['ok' => false, 'error' => 'File unggahan tidak valid.'];
+    }
+
+    // 3. Periksa MIME asli dari isi biner (bukan ekstensi nama file) dan dimensi piksel maksimum
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $mime = (string) $finfo->file($tmpPath);
     $allowedMimes = [
@@ -347,16 +466,20 @@ function save_uploaded_image(array $file, string $subdir): array
         return ['ok' => false, 'error' => 'Dimensi gambar tidak valid (maksimal 4000x4000 piksel).'];
     }
 
+    // 4. Generate nama file acak kriptografis dan lakukan re-encode GD untuk menghapus EXIF/payload berbahaya
     $ext = $allowedMimes[$mime];
     $filename = bin2hex(random_bytes(16)) . '.' . $ext;
-    $relDir = trim($subdir, '/');
     $targetDir = dirname(__DIR__) . '/assets/uploads/' . $relDir;
     if (!is_dir($targetDir)) {
         mkdir($targetDir, 0755, true);
     }
 
     $dest = $targetDir . '/' . $filename;
-    if (!move_uploaded_file($tmpPath, $dest)) {
+    if (extension_loaded('gd')) {
+        if (!reencode_uploaded_image($tmpPath, $dest, $mime)) {
+            return ['ok' => false, 'error' => 'File gambar rusak atau gagal diproses server.'];
+        }
+    } elseif (!move_uploaded_file($tmpPath, $dest)) {
         return ['ok' => false, 'error' => 'Gagal menyimpan file foto ke server.'];
     }
 

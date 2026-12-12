@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke modul layanan booking
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Layanan Domain Booking, Ketersediaan Slot & Locking Konkurensi (MySQLi)
  *
@@ -26,6 +32,7 @@ function sweep_due_bookings(): void
 
     $nowUtc = gmdate('Y-m-d H:i:s');
 
+    // 1. Transisi otomatis booking pending yang melewati expires_at menjadi expired
     $dueExpired = db_query_all(
         'SELECT id FROM bookings WHERE status = "pending" AND expires_at IS NOT NULL AND expires_at <= ? LIMIT 100',
         's',
@@ -42,6 +49,7 @@ function sweep_due_bookings(): void
         });
     }
 
+    // 2. Transisi otomatis booking confirmed yang jam selesainya (end_at) sudah lewat menjadi completed
     $dueCompleted = db_query_all(
         'SELECT id FROM bookings WHERE status = "confirmed" AND end_at <= ? LIMIT 100',
         's',
@@ -106,6 +114,7 @@ function compute_court_availability(int $courtId, int $venueId, string $timezone
         return ['ok' => false, 'error' => 'Format tanggal tidak valid.'];
     }
 
+    // Validasi rentang tanggal booking (tidak boleh di masa lalu atau melebihi H+BOOKING_MAX_DAYS_AHEAD)
     $tz = new DateTimeZone($tzName);
     $today = (new DateTimeImmutable('now', $tz))->setTime(0, 0, 0);
     $maxDay = $today->modify('+' . BOOKING_MAX_DAYS_AHEAD . ' days');
@@ -116,6 +125,7 @@ function compute_court_availability(int $courtId, int $venueId, string $timezone
         return ['ok' => false, 'error' => 'Jadwal hanya dibuka hingga ' . BOOKING_MAX_DAYS_AHEAD . ' hari ke depan.'];
     }
 
+    // Ambil jam operasional venue untuk hari ISO (1=Senin..7=Minggu) dan konversi jendela buka ke UTC
     $isoDay = (int) $day->format('N');
     $op = db_query_one(
         'SELECT is_closed, open_hour, close_hour FROM operating_hours WHERE venue_id = ? AND day_of_week = ? LIMIT 1',
@@ -137,6 +147,7 @@ function compute_court_availability(int $courtId, int $venueId, string $timezone
     $rangeEndUtc = to_utc_sql($day->setTime(0, 0, 0)->modify('+' . $closeHour . ' hours'));
     $nowUtc = gmdate('Y-m-d H:i:s');
 
+    // Muat seluruh court_blocks dan booking aktif (confirmed / pending belum kedaluwarsa) yang beririsan
     $blocks = db_query_all(
         'SELECT start_at, end_at FROM court_blocks WHERE court_id = ? AND start_at < ? AND end_at > ?',
         'iss',
@@ -152,6 +163,7 @@ function compute_court_availability(int $courtId, int $venueId, string $timezone
         [$courtId, $nowUtc, $rangeEndUtc, $rangeStartUtc]
     );
 
+    // Bangun daftar slot per jam dengan prioritas status: past -> blocked -> booked -> available
     $slots = [];
     for ($hour = $openHour; $hour < $closeHour; $hour++) {
         $slotStart = $day->setTime($hour, 0, 0);
@@ -204,6 +216,7 @@ function create_booking_locked(array $customer, array $input): array
     $duration = (int) ($input['duration_hours'] ?? 0);
     $notes = trim((string) ($input['notes'] ?? ''));
 
+    // Validasi awal input sebelum membuka transaksi database
     if ($courtId <= 0 || $startHour < 0 || $startHour > 23) {
         return ['ok' => false, 'error' => 'Pilihan lapangan atau jam mulai tidak valid.'];
     }
@@ -322,12 +335,14 @@ function create_booking_locked(array $customer, array $input): array
         $pricePerHour = number_format((float) $court['price_per_hour'], 2, '.', '');
         $totalPrice = bcmul($pricePerHour, (string) $duration, 2);
 
+        // Hitung batas konfirmasi pending (expires_at), dibatasi maksimal hingga jam mulai bermain
         $expiresObj = $nowUtcObj->modify('+' . BOOKING_PENDING_TTL_MINUTES . ' minutes');
         $expiresUtc = $expiresObj->format('Y-m-d H:i:s');
         if ($expiresUtc > $startUtc) {
             $expiresUtc = $startUtc;
         }
 
+        // Simpan record booking baru dan catat audit trail status awal (NULL -> pending)
         $code = generate_booking_code();
         $notesVal = $notes !== '' ? $notes : null;
 
@@ -368,6 +383,7 @@ function can_user_cancel_booking(array $user, array $booking): bool
     $nowUtc = gmdate('Y-m-d H:i:s');
     $status = (string) $booking['status'];
 
+    // Aturan pembatalan untuk pelanggan (pending sebelum kedaluwarsa, confirmed maksimal H-24 jam)
     if ((int) $user['id'] === (int) $booking['user_id']) {
         if ($booking['start_at'] <= $nowUtc) {
             return false;
@@ -384,6 +400,7 @@ function can_user_cancel_booking(array $user, array $booking): bool
         return false;
     }
 
+    // Aturan pembatalan untuk pemilik venue (hanya booking confirmed sebelum jadwal dimulai)
     if ($user['role'] === 'owner' && (int) ($booking['owner_id'] ?? 0) === (int) $user['id']) {
         return $status === 'confirmed' && $booking['start_at'] > $nowUtc;
     }
@@ -583,6 +600,7 @@ function create_court_block_locked(int $ownerId, int $courtId, string $date, int
     }
 
     return db_transaction(static function () use ($ownerId, $courtId, $date, $startHour, $endHour, $cleanReason): array {
+        // Kunci baris court (FOR UPDATE) agar tidak berbenturan dengan pengajuan booking paralel
         $court = db_query_one(
             'SELECT c.id, c.venue_id, c.deleted_at, v.owner_id, v.timezone, v.status AS venue_status
              FROM courts c
@@ -607,6 +625,7 @@ function create_court_block_locked(int $ownerId, int $courtId, string $date, int
         $endUtc = to_utc_sql($day->setTime(0, 0, 0)->modify('+' . $endHour . ' hours'));
         $nowUtc = gmdate('Y-m-d H:i:s');
 
+        // Pastikan rentang blokir tidak menabrak booking aktif (confirmed atau pending belum kedaluwarsa)
         $conflict = db_query_one(
             'SELECT id FROM bookings
              WHERE court_id = ?

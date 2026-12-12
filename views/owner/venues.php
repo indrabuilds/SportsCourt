@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Daftar Venue Pemilik (views/owner/venues.php)
+ * Menampilkan seluruh venue milik owner beserta status verifikasi, publikasi, dan jumlah lapangan.
+ */
 /** @var array<int, array<string, mixed>> $venues */
 ?>
 <div class="page-intro">
@@ -16,6 +26,7 @@ declare(strict_types=1);
   </div>
 </div>
 
+<?php // Daftar kartu venue milik owner atau empty-state pendaftaran pertama ?>
 <?php if ($venues === []): ?>
   <section class="surface-card mt-8 p-6 text-center">
     <p class="text-sm text-ink-soft">Anda belum mendaftarkan venue olahraga.</p>

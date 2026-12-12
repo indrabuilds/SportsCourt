@@ -7,12 +7,14 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan hanya pemilik venue yang mengakses dan sinkronkan status booking jatuh tempo
 $owner = require_role('owner');
 sweep_due_bookings();
 
 $ownerId = (int) $owner['id'];
 $nowUtc = gmdate('Y-m-d H:i:s');
 
+// 1. Hitung ringkasan KPI pemilik: jumlah venue, lapangan, pesanan pending, dan pesanan confirmed mendatang
 $venuesCount = (int) db_scalar(
     'SELECT COUNT(*) FROM venues WHERE owner_id = ? AND deleted_at IS NULL',
     'i',

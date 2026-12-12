@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Detail & Audit Trail Booking Admin (views/admin/booking_detail.php)
+ * Menampilkan ringkasan transaksi booking read-only serta lini masa perubahan status dari booking_status_histories.
+ */
 /** @var array<string, mixed> $booking */
 /** @var array<int, array<string, mixed>> $histories */
 
@@ -16,6 +26,7 @@ $local = format_booking_local((string) $booking['start_at'], (string) $booking['
   </div>
 </div>
 
+<!-- 1. Ringkasan metadata booking (venue, jadwal lokal, pelanggan, tarif & total) -->
 <section class="surface-card mt-6 max-w-3xl p-6">
   <dl class="grid gap-4 text-sm sm:grid-cols-2">
     <div>
@@ -46,6 +57,7 @@ $local = format_booking_local((string) $booking['start_at'], (string) $booking['
   <?php endif; ?>
 </section>
 
+<!-- 2. Lini masa audit perubahan status booking kronologis (aktor, timestamp UTC, alasan) -->
 <section class="surface-card mt-6 max-w-3xl p-6">
   <h2 class="section-title">Riwayat Perubahan Status</h2>
   <?php if ($histories === []): ?>

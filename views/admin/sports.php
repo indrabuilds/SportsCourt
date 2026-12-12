@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Manajemen Master Kategori Olahraga Admin (views/admin/sports.php)
+ * Menyediakan form tambah kategori baru, daftar kategori aktif/nonaktif, dan form ubah nama inline.
+ */
 /** @var array<int, array<string, mixed>> $sports */
 ?>
 <div class="page-intro">
@@ -12,6 +22,7 @@ declare(strict_types=1);
   </p>
 </div>
 
+<!-- 1. Form tambah master kategori olahraga baru (CSRF) -->
 <form method="post" action="<?= e(base_url('admin_sports.php')) ?>" class="surface-card mt-6 flex flex-wrap items-end gap-3 p-5">
   <?= csrf_field() ?>
   <input type="hidden" name="form_action" value="create_sport">
@@ -24,6 +35,7 @@ declare(strict_types=1);
   <button type="submit" class="sc-btn sc-btn-primary">Tambah</button>
 </form>
 
+<!-- 2. Daftar seluruh kategori olahraga beserta aksi ubah nama inline dan toggle aktif/nonaktif -->
 <ul class="surface-card mt-6 divide-y divide-line px-5">
   <?php foreach ($sports as $sp): ?>
     <?php $sid = (int) $sp['id']; ?>

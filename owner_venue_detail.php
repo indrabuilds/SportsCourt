@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan pengguna adalah pemilik sah venue (cegah IDOR lintas owner)
 $owner = require_role('owner');
 sweep_due_bookings();
 
@@ -25,20 +26,18 @@ $venue = $venueId > 0
     : null;
 
 if ($venue === null) {
-    http_response_code(404);
-    $pageTitle = 'Venue tidak ditemukan';
-    require __DIR__ . '/includes/header.php';
-    echo '<div class="page-intro">'
-        . '<h1 class="page-title">Venue tidak ditemukan</h1>'
-        . '<p class="mt-2 text-ink-soft">Venue ini tidak ada atau bukan milik akun Anda.</p>'
-        . '<a href="' . e(base_url('owner_venues.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke daftar venue</a>'
-        . '</div>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    render_error_page(
+        404,
+        'Venue tidak ditemukan',
+        'Venue ini tidak ada atau bukan milik akun Anda.',
+        'owner_venues.php',
+        'Kembali ke daftar venue'
+    );
 }
 
 $isSuspended = ($venue['status'] === 'suspended');
 
+// Router aksi POST manajemen venue (diblokir seluruhnya jika venue berstatus suspended)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
@@ -48,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId);
     }
 
+    // Aksi 1: Perbarui profil venue (status rejected otomatis diajukan ulang ke pending_verification)
     if ($action === 'update_venue') {
         $name = trim((string) ($_POST['name'] ?? ''));
         $address = trim((string) ($_POST['address'] ?? ''));
@@ -112,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId);
     }
 
+    // Aksi 2: Toggle visibilitas publikasi venue (aktif/nonaktif)
     if ($action === 'toggle_active') {
         $nextActive = empty($venue['is_active']) ? 1 : 0;
         $nowUtc = gmdate('Y-m-d H:i:s');
@@ -120,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId);
     }
 
+    // Aksi 3: Unggah foto galeri baru (dikunci FOR UPDATE agar tidak melebihi batas VENUE_MAX_IMAGES)
     if ($action === 'upload_image') {
         if (!isset($_FILES['image'])) {
             set_flash('error', 'Pilih file foto terlebih dahulu.');
@@ -160,6 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId);
     }
 
+    // Aksi 4: Hapus foto galeri dari database sekaligus bersihkan file fisik di disk
     if ($action === 'delete_image') {
         $imageId = (int) ($_POST['image_id'] ?? 0);
         $img = db_query_one('SELECT id, path FROM venue_images WHERE id = ? AND venue_id = ? LIMIT 1', 'ii', [$imageId, $venueId]);
@@ -171,6 +174,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId);
     }
 
+    // Aksi 5: Simpan konfigurasi jam operasional 7 hari (Senin-Minggu) secara atomik
     if ($action === 'save_hours') {
         $hoursInput = isset($_POST['hours']) && is_array($_POST['hours']) ? $_POST['hours'] : [];
         $parsed = [];
@@ -215,6 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId . '#jadwal');
     }
 
+    // Aksi 6: Tambah blokir jadwal pemeliharaan lapangan (cek konflik booking aktif via locking)
     if ($action === 'create_block') {
         $blockCourtId = (int) ($_POST['court_id'] ?? 0);
         $blockDate = trim((string) ($_POST['block_date'] ?? ''));
@@ -237,6 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId . '#blokir');
     }
 
+    // Aksi 7: Hapus blokir jadwal milik venue ini
     if ($action === 'delete_block') {
         $blockId = (int) ($_POST['block_id'] ?? 0);
         $row = db_query_one(
@@ -251,6 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_venue_detail.php?id=' . $venueId . '#blokir');
     }
 
+    // Aksi 8: Soft-delete venue dan seluruh court anaknya bila tidak ada booking aktif mendatang
     if ($action === 'delete_venue') {
         $delRes = db_transaction(static function () use ($venueId, $ownerId): array {
             $lockedV = db_query_one('SELECT id, status FROM venues WHERE id = ? AND owner_id = ? AND deleted_at IS NULL FOR UPDATE', 'ii', [$venueId, $ownerId]);

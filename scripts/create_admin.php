@@ -6,6 +6,7 @@ declare(strict_types=1);
  * Penggunaan:
  *   php scripts/create_admin.php "Admin SportsCourt" admin@sportscourt.test Rahasia12
  */
+// Cegah eksekusi skrip CLI melalui HTTP/browser
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Skrip ini hanya boleh dijalankan melalui terminal CLI.\n");
@@ -13,6 +14,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/includes/db.php';
 
+// 1. Baca dan validasi argumen baris perintah (nama, email, dan kekuatan password)
 $name = trim((string) ($argv[1] ?? ''));
 $email = strtolower(trim((string) ($argv[2] ?? '')));
 $password = (string) ($argv[3] ?? '');
@@ -32,6 +34,7 @@ if (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match
     exit(1);
 }
 
+// 2. Hash password dengan bcrypt lalu lakukan upsert akun admin (UPDATE jika email sudah ada, INSERT jika baru)
 $hash = password_hash($password, PASSWORD_BCRYPT);
 $nowUtc = gmdate('Y-m-d H:i:s');
 

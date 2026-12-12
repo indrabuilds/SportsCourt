@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Wajib login; halaman profil dapat diakses oleh seluruh peran (customer, owner, admin)
 $user = require_login();
 $userId = (int) $user['id'];
 
@@ -17,10 +18,12 @@ $passwordErrors = [];
 $nameValue = (string) $user['name'];
 $phoneValue = (string) ($user['phone'] ?? '');
 
+// Tangani pengiriman dua formulir terpisah pada halaman profil: ubah identitas dan ubah password
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
 
+    // 1. Pembaruan nama lengkap dan nomor HP pengguna
     if ($action === 'update_profile') {
         $nameValue = trim((string) ($_POST['name'] ?? ''));
         $phoneValue = trim((string) ($_POST['phone'] ?? ''));
@@ -42,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = current_user(true) ?? $user;
             $profileStatus = ['type' => 'success', 'message' => 'Profil berhasil diperbarui.'];
         }
+    // 2. Pembaruan password dengan verifikasi password lama, regenerasi sesi, dan pembaruan fingerprint
     } elseif ($action === 'update_password') {
         $currentPassword = (string) ($_POST['current_password'] ?? '');
         $newPassword = (string) ($_POST['password'] ?? '');
@@ -66,6 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!headers_sent()) {
                 session_regenerate_id(true);
             }
+            $_SESSION['pw_hash_fp'] = hash('sha256', $hash);
+            $_SESSION['last_activity'] = time();
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             $passwordStatus = ['type' => 'success', 'message' => 'Password berhasil diubah.'];
         }

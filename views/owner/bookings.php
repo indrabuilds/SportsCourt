@@ -1,5 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Manajemen Pesanan Masuk Owner (views/owner/bookings.php)
+ * Menampilkan filter multi-kriteria (venue, lapangan, status, rentang tanggal), daftar booking masuk,
+ * aksi konfirmasi/tolak/batalkan beserta panel alasan inline, dan paginasi.
+ */
 /** @var array<string, mixed> $owner */
 /** @var array<int, array<string, mixed>> $ownerVenues */
 /** @var array<int, array<string, mixed>> $venueCourts */
@@ -23,6 +34,7 @@ $nowUtc = gmdate('Y-m-d H:i:s');
   </p>
 </div>
 
+<!-- 1. Filter pesanan berdasarkan venue (auto-submit), lapangan, status, dan rentang tanggal -->
 <form method="get" action="<?= e(base_url('owner_bookings.php')) ?>" class="surface-card mt-6 grid items-end gap-3 p-4 sm:grid-cols-5">
   <label class="block text-sm font-medium text-ink">
     Venue
@@ -73,6 +85,7 @@ $nowUtc = gmdate('Y-m-d H:i:s');
   </div>
 </form>
 
+<?php // 2. Daftar pesanan masuk beserta tombol aksi state-machine (konfirmasi, tolak, batalkan) ?>
 <?php if ($bookings === []): ?>
   <p class="mt-6 text-sm text-ink-soft">Belum ada pesanan pada filter ini.</p>
 <?php else: ?>
@@ -175,6 +188,7 @@ $nowUtc = gmdate('Y-m-d H:i:s');
   </ul>
 <?php endif; ?>
 
+<?php // 3. Kontrol paginasi daftar pesanan ?>
 <?php if ($lastPage > 1): ?>
   <div class="mt-4 flex items-center gap-3 text-sm">
     <?php if ($currentPage > 1): ?>

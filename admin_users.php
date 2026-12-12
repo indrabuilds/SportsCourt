@@ -8,9 +8,11 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Hanya admin yang dapat menangguhkan atau mengaktifkan ulang akun pengguna
 $admin = require_role('admin');
 $adminId = (int) $admin['id'];
 
+// 1. Proses aksi POST moderasi akun (akun admin selalu dilindungi dari penangguhan)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
@@ -37,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('admin_users.php');
 }
 
+// 2. Baca filter peran, status akun, dan kata kunci nama/email dari parameter GET
 $filterRole = in_array((string) ($_GET['role'] ?? ''), ['customer', 'owner', 'admin'], true)
     ? (string) $_GET['role']
     : '';
@@ -45,6 +48,7 @@ $filterStatus = in_array((string) ($_GET['status'] ?? ''), ['active', 'suspended
     : '';
 $filterQ = trim((string) ($_GET['q'] ?? ''));
 
+// 3. Bangun query pencarian terproteksi escape_like() dengan paginasi 15 baris per halaman
 $where = ['1 = 1'];
 $types = '';
 $params = [];

@@ -12,6 +12,7 @@ declare(strict_types=1);
  *  6. Konfirmasi & pembatalan booking oleh Owner/Customer beserta booking_status_histories
  *  7. Proteksi blokir jadwal terhadap booking aktif & keutuhan riwayat pada court soft-deleted
  */
+// Cegah eksekusi suite pengujian melalui browser HTTP
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("Hanya untuk CLI.\n");
@@ -38,6 +39,29 @@ if (($argv[1] ?? '') === '--worker-book') {
 
 require_once dirname(__DIR__) . '/includes/booking_service.php';
 
+// Fungsi pembersih data uji sementara agar database kembali bersih meski pengujian gagal di tengah jalan
+$createdTestUserEmail = 'uji.role@sportscourt.test';
+$createdTestBookingIds = [];
+
+$cleanupTestArtifacts = static function () use ($createdTestUserEmail, &$createdTestBookingIds): void {
+    try {
+        foreach (array_unique($createdTestBookingIds) as $bid) {
+            if ($bid > 0) {
+                db_execute('DELETE FROM booking_status_histories WHERE booking_id = ?', 'i', [$bid]);
+                db_execute('DELETE FROM bookings WHERE id = ?', 'i', [$bid]);
+            }
+        }
+        db_execute('DELETE FROM users WHERE email = ?', 's', [$createdTestUserEmail]);
+    } catch (Throwable) {
+        // Abaikan jika koneksi sudah tertutup
+    }
+};
+
+// Bersihkan sisa data uji lama (bila ada) dan pastikan data uji dihapus otomatis setelah selesai
+$cleanupTestArtifacts();
+register_shutdown_function($cleanupTestArtifacts);
+
+// Helper assertion sederhana: hentikan proses dengan exit code 1 segera bila ada pengujian gagal
 $passed = 0;
 $assert = static function (bool $cond, string $label) use (&$passed): void {
     if (!$cond) {
@@ -112,6 +136,7 @@ $winnerJson = $code1 === 0 ? json_decode((string) $out1, true) : json_decode((st
 $assert(is_array($winnerJson) && $winnerJson['booking']['total_price'] === '320000.00', 'Kalkulasi tarif 2 jam dihitung di server menggunakan bcmul (Rp 320.000)');
 
 $newBookingId = (int) $winnerJson['booking']['id'];
+$createdTestBookingIds[] = $newBookingId;
 
 // 6. Blokir jadwal harus menolak slot yang sudah memiliki booking aktif
 $blockConflict = create_court_block_locked(4, 17, $futureDate, 15, 17, 'Uji tabrakan blokir');

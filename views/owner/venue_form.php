@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Formulir Pendaftaran Venue Baru (views/owner/venue_form.php)
+ * Mengumpulkan profil lokasi, zona waktu Indonesia, deskripsi, dan fasilitas allowlist venue.
+ */
 /** @var array<string, mixed> $values */
 /** @var array<string, string> $errors */
 ?>
@@ -13,6 +23,7 @@ declare(strict_types=1);
   </p>
 </div>
 
+<!-- Form pendaftaran venue baru (CSRF + validasi server-side per field) -->
 <form method="post" action="<?= e(base_url('owner_venues.php?action=new')) ?>" class="surface-card mt-6 max-w-3xl space-y-4 p-6" novalidate>
   <?= csrf_field() ?>
   <input type="hidden" name="form_action" value="create_venue">
@@ -81,6 +92,7 @@ declare(strict_types=1);
     <?php endif; ?>
   </label>
 
+  <!-- Pilihan fasilitas venue berbasis konstanta VENUE_FACILITIES -->
   <fieldset class="space-y-2">
     <legend class="text-sm font-medium text-ink">Fasilitas Venue</legend>
     <div class="flex flex-wrap gap-2">

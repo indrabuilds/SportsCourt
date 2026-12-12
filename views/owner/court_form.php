@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Form Tambah / Ubah Lapangan Owner (views/owner/court_form.php)
+ * Menyediakan toggle aktif/nonaktif, formulir data & unggahan foto court, serta panel konfirmasi hapus.
+ */
 /** @var array<string, mixed> $venue */
 /** @var int $venueId */
 /** @var array<string, mixed>|null $court */
@@ -27,6 +37,7 @@ declare(strict_types=1);
   </div>
 </div>
 
+<!-- 1. Form utama tambah/ubah data lapangan dan foto (multipart/form-data + CSRF) -->
 <form
   method="post"
   action="<?= e(base_url('owner_court_form.php?venue_id=' . $venueId . ($court !== null ? '&id=' . $courtId : ''))) ?>"
@@ -104,6 +115,7 @@ declare(strict_types=1);
   <?php endif; ?>
 </form>
 
+<?php // 2. Zona bahaya soft-delete lapangan (hanya tampil pada mode edit & venue tidak suspended) ?>
 <?php if ($court !== null && !$isSuspended): ?>
   <section class="surface-card mt-6 max-w-2xl p-6">
     <h2 class="section-title text-taken">Hapus Lapangan</h2>

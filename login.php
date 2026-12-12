@@ -7,8 +7,10 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/auth.php';
 
+// Pengguna yang sudah login langsung diarahkan ke dashboard sesuai perannya
 require_guest();
 
+// Validasi parameter redirect agar hanya mengizinkan rute file PHP internal (anti open redirect)
 $rawRedirect = trim((string) ($_GET['redirect'] ?? $_POST['redirect'] ?? ''));
 $safeRedirect = '';
 if ($rawRedirect !== '' && preg_match('/^[a-z0-9_]+\.php(\?[A-Za-z0-9_=&%\-\.]*)?$/i', $rawRedirect)) {
@@ -18,6 +20,7 @@ if ($rawRedirect !== '' && preg_match('/^[a-z0-9_]+\.php(\?[A-Za-z0-9_=&%\-\.]*)
 $formError = null;
 $emailValue = '';
 
+// Proses autentikasi POST dengan verifikasi CSRF dan pengalihan berbasis peran
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $emailValue = trim((string) ($_POST['email'] ?? ''));

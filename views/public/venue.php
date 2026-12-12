@@ -1,5 +1,16 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Detail Venue Publik & Jadwal Slot (views/public/venue.php)
+ * Menampilkan profil & foto sampul venue, matriks ketersediaan slot per jam,
+ * daftar lapangan aktif, deskripsi, fasilitas, kontak, dan jam operasional.
+ */
 /** @var array<string, mixed> $venue */
 /** @var array<int, array<string, mixed>> $remainingImages */
 /** @var array<int, array<string, mixed>> $courts */
@@ -14,6 +25,7 @@ declare(strict_types=1);
 /** @var string|null $phoneHref */
 /** @var array<string, mixed>|null $currentUser */
 
+// Pemetaan label status slot dan hak akses tombol booking (tamu diarahkan ke login)
 $slotLabels = [
     'available' => 'Tersedia',
     'booked'    => 'Terisi',
@@ -23,6 +35,7 @@ $slotLabels = [
 $canBook = ($currentUser === null || $currentUser['role'] === 'customer');
 $venueId = (int) $venue['id'];
 ?>
+<!-- 1. Header venue, lokasi, badge terverifikasi, dan foto sampul utama -->
 <div class="page-intro">
   <a href="<?= e(base_url('explore.php')) ?>" class="inline-flex items-center gap-2 font-medium text-primary hover:underline">
     <?= icon_svg('arrow-left', 16) ?> Kembali ke jelajah
@@ -45,6 +58,7 @@ $venueId = (int) $venue['id'];
   </header>
 </div>
 
+<?php // 2. Seksi matriks jadwal ketersediaan per jam (pilih lapangan & tanggal auto-submit) ?>
 <?php if ($courts !== [] && $selectedCourt !== null): ?>
   <section id="venue-availability" tabindex="-1" class="venue-schedule" aria-labelledby="availability-title">
     <div class="venue-schedule-header">
@@ -129,6 +143,7 @@ $venueId = (int) $venue['id'];
   </section>
 <?php endif; ?>
 
+<!-- 3. Daftar seluruh lapangan aktif pada venue untuk berpindah jadwal dengan cepat -->
 <section class="mt-5" aria-labelledby="venue-courts-title">
   <h2 id="venue-courts-title" class="section-title">Lapangan</h2>
   <?php if ($courts !== []): ?>
@@ -168,6 +183,7 @@ $venueId = (int) $venue['id'];
   <?php endif; ?>
 </section>
 
+<!-- 4. Informasi detail venue (deskripsi, fasilitas, kontak, galeri) dan tabel jam operasional -->
 <div class="venue-information">
   <section class="venue-info-card surface-card" aria-labelledby="venue-about-title">
     <h2 id="venue-about-title" class="section-title">Tentang venue</h2>

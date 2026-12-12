@@ -1,12 +1,19 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke file lapisan database
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Koneksi Database & Helper Prepared Statement (MySQLi)
  * Seluruh query parameter wajib memakai prepared statement untuk mencegah SQL Injection.
  */
 require_once __DIR__ . '/config.php';
 
+// Aktifkan mode strict exception agar setiap kegagalan SQL langsung terdeteksi dan dapat di-rollback
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 /**
@@ -19,9 +26,11 @@ function db(): mysqli
         return $conn;
     }
 
+    // Gunakan UNIX socket bila dikonfigurasi, atau koneksi TCP ke DB_HOST:DB_PORT
     $host = DB_SOCKET !== '' ? 'localhost' : DB_HOST;
     $socket = DB_SOCKET !== '' ? DB_SOCKET : null;
 
+    // Paksa charset utf8mb4 dan zona waktu koneksi UTC (+00:00) agar konsisten dengan PHP
     $conn = new mysqli($host, DB_USER, DB_PASS, DB_NAME, DB_PORT, $socket);
     $conn->set_charset('utf8mb4');
     $conn->query("SET time_zone = '+00:00'");

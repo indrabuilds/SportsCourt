@@ -7,12 +7,14 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan hanya pelanggan yang mengakses dan sinkronkan status booking kedaluwarsa/selesai
 $customer = require_role('customer');
 sweep_due_bookings();
 
 $customerId = (int) $customer['id'];
 $nowUtc = gmdate('Y-m-d H:i:s');
 
+// 1. Hitung ringkasan jumlah booking mendatang dan booking yang masih menunggu konfirmasi
 $upcomingCount = (int) db_scalar(
     'SELECT COUNT(*) FROM bookings
      WHERE user_id = ?
@@ -46,6 +48,7 @@ $upcomingBookings = db_query_all(
     [$customerId, $nowUtc, $nowUtc]
 );
 
+// 2. Ambil 5 riwayat pengajuan booking terbaru untuk tabel ringkasan
 $recentBookings = db_query_all(
     'SELECT b.*, c.name AS court_name, v.name AS venue_name, v.timezone
      FROM bookings b
@@ -58,6 +61,7 @@ $recentBookings = db_query_all(
     [$customerId]
 );
 
+// 3. Bangun inisial 2 huruf dari nama pelanggan untuk avatar kartu profil
 $words = preg_split('/\s+/', trim((string) $customer['name'])) ?: [];
 $initials = '';
 foreach (array_slice($words, 0, 2) as $w) {

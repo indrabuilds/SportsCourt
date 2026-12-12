@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan pengguna adalah owner sah venue target (anti IDOR)
 $owner = require_role('owner');
 $ownerId = (int) $owner['id'];
 
@@ -18,15 +19,16 @@ $venue = $venueId > 0
     : null;
 
 if ($venue === null) {
-    http_response_code(404);
-    $pageTitle = 'Venue tidak ditemukan';
-    require __DIR__ . '/includes/header.php';
-    echo '<div class="page-intro"><h1 class="page-title">Venue tidak ditemukan</h1>'
-        . '<a href="' . e(base_url('owner_venues.php')) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali</a></div>';
-    require __DIR__ . '/includes/footer.php';
-    exit;
+    render_error_page(
+        404,
+        'Venue tidak ditemukan',
+        '',
+        'owner_venues.php',
+        'Kembali'
+    );
 }
 
+// Jika parameter id diisi, muat data lapangan untuk mode edit (pastikan milik venue ini)
 $court = null;
 if ($courtId > 0) {
     $court = db_query_one(
@@ -35,13 +37,13 @@ if ($courtId > 0) {
         [$courtId, $venueId]
     );
     if ($court === null) {
-        http_response_code(404);
-        $pageTitle = 'Lapangan tidak ditemukan';
-        require __DIR__ . '/includes/header.php';
-        echo '<div class="page-intro"><h1 class="page-title">Lapangan tidak ditemukan</h1>'
-            . '<a href="' . e(base_url('owner_venue_detail.php?id=' . $venueId)) . '" class="mt-4 inline-flex text-sm font-medium text-primary hover:underline">Kembali ke venue</a></div>';
-        require __DIR__ . '/includes/footer.php';
-        exit;
+        render_error_page(
+            404,
+            'Lapangan tidak ditemukan',
+            '',
+            'owner_venue_detail.php?id=' . $venueId,
+            'Kembali ke venue'
+        );
     }
 }
 
@@ -62,6 +64,7 @@ $values = [
 ];
 $errors = [];
 
+// Tangani aksi POST: toggle status aktif, soft-delete aman, atau simpan tambah/ubah lapangan
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     if ($isSuspended) {
@@ -71,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = (string) ($_POST['form_action'] ?? 'save_court');
 
+    // Aksi 1: Aktifkan atau nonaktifkan lapangan pada jadwal publik
     if ($action === 'toggle_court' && $court !== null) {
         $next = empty($court['is_active']) ? 1 : 0;
         $nowUtc = gmdate('Y-m-d H:i:s');
@@ -79,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_court_form.php?venue_id=' . $venueId . '&id=' . $courtId);
     }
 
+    // Aksi 2: Soft-delete lapangan dengan penguncian baris court dan cek booking aktif mendatang
     if ($action === 'delete_court' && $court !== null) {
         $delRes = db_transaction(static function () use ($courtId, $venueId): array {
             $lockedC = db_query_one('SELECT id FROM courts WHERE id = ? AND venue_id = ? AND deleted_at IS NULL FOR UPDATE', 'ii', [$courtId, $venueId]);
@@ -109,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('owner_court_form.php?venue_id=' . $venueId . '&id=' . $courtId);
     }
 
+    // Aksi 3: Validasi data & foto lapangan lalu INSERT (baru) atau UPDATE (edit)
     if ($action === 'save_court') {
         $values = [
             'name'           => trim((string) ($_POST['name'] ?? '')),

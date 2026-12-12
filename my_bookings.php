@@ -6,11 +6,13 @@ declare(strict_types=1);
  */
 require_once __DIR__ . '/includes/booking_service.php';
 
+// Pastikan hanya pelanggan yang mengakses dan perbarui booking pending/confirmed yang jatuh tempo
 $customer = require_role('customer');
 sweep_due_bookings();
 
 $customerId = (int) $customer['id'];
 
+// 1. Tangani aksi pembatalan booking oleh pelanggan (CSRF + aturan H-24 jam untuk status confirmed)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $action = (string) ($_POST['form_action'] ?? '');
@@ -36,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// 2. Validasi filter status dan periode (allowlist) dari parameter GET
 $allowedStatuses = ['', 'pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'];
 $statusFilter = in_array((string) ($_GET['status'] ?? ''), $allowedStatuses, true)
     ? (string) ($_GET['status'] ?? '')
@@ -48,6 +51,7 @@ $periodFilter = in_array((string) ($_GET['period'] ?? ''), $allowedPeriods, true
 
 $nowUtc = gmdate('Y-m-d H:i:s');
 
+// 3. Hitung metrik ringkasan jadwal aktif dan menunggu konfirmasi milik pelanggan
 $upcomingCount = (int) db_scalar(
     'SELECT COUNT(*) FROM bookings
      WHERE user_id = ?
@@ -66,6 +70,7 @@ $pendingCount = (int) db_scalar(
     [$customerId, $nowUtc]
 );
 
+// 4. Susun filter dinamis, paginasi 10 baris/halaman, dan muat daftar booking pelanggan
 $where = ['b.user_id = ?'];
 $types = 'i';
 $params = [$customerId];
@@ -108,6 +113,7 @@ $bookings = db_query_all(
     array_merge($params, [$perPage, $offset])
 );
 
+// Helper pembangun URL filter dan paginasi tanpa menghilangkan parameter aktif lainnya
 $buildMyBookingsUrl = static function (array $overrides = []) use ($statusFilter, $periodFilter, $currentPage): string {
     $q = [
         'status' => $overrides['status'] ?? $statusFilter,

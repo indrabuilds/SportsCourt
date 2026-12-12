@@ -1,5 +1,15 @@
 <?php
 declare(strict_types=1);
+// Cegah akses langsung ke template view di luar controller
+if (!defined('APP_NAME')) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * SportsCourt — View Formulir Login (views/auth/login.php)
+ * Menyediakan form masuk email & password dengan token CSRF dan penerusan redirect aman.
+ */
 /** @var string|null $formError */
 /** @var string $emailValue */
 /** @var string $safeRedirect */
@@ -11,6 +21,7 @@ declare(strict_types=1);
       Gunakan email dan password akun SportsCourt Anda.
     </p>
 
+    <!-- Form autentikasi POST dengan proteksi CSRF dan penerusan rute tujuan -->
     <form method="post" action="<?= e(base_url('login.php')) ?>" class="mt-6 space-y-4" novalidate>
       <?= csrf_field() ?>
       <?php if ($safeRedirect !== ''): ?>

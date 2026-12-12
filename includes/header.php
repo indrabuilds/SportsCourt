@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 
+// Cegah akses langsung via HTTP ke partial header
+if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    exit;
+}
+
 /**
  * SportsCourt — Reusable Header & Sticky Frosted-Glass Navbar (header.php)
  * Variabel opsional sebelum include:
@@ -15,11 +21,13 @@ $currentUser = current_user();
 $currentScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
 $docTitle = isset($pageTitle) && $pageTitle !== '' ? $pageTitle . ' — ' . APP_NAME : APP_NAME;
 
+// Tautan navigasi publik yang selalu tampil untuk semua pengunjung
 $sharedNav = [
     ['href' => 'index.php',   'label' => 'Beranda', 'match' => ['index.php']],
     ['href' => 'explore.php', 'label' => 'Jelajah', 'match' => ['explore.php', 'venue.php']],
 ];
 
+// Susun menu navigasi tambahan sesuai peran pengguna (customer, owner, atau admin)
 $roleNav = [];
 if ($currentUser !== null) {
     $uRole = (string) $currentUser['role'];
@@ -48,6 +56,7 @@ if ($currentUser !== null) {
     }
 }
 
+// Tentukan mode lebar kontainer <main> (full-width, compact 920px, atau standar page-gutter)
 $navLinks = array_merge($sharedNav, $roleNav);
 $isFullWidth = !empty($fullWidthMain);
 $isCompact = !empty($compactMain);
@@ -76,6 +85,7 @@ $flash = pull_flash();
 </head>
 <body>
   <div class="design-app flex min-h-screen flex-col" data-design="club">
+    <!-- Bilah navigasi atas sticky dengan brand, menu sesuai peran, dan tombol aksi cepat -->
     <header class="site-header">
       <div class="site-header-inner page-gutter">
         <a href="<?= e(base_url('index.php')) ?>" class="site-brand">
@@ -126,6 +136,7 @@ $flash = pull_flash();
 
     <div class="flex flex-1 flex-col">
       <main class="<?= e(implode(' ', $mainClasses)) ?>">
+        <?php // Tampilkan notifikasi flash satu-kali-tampil dari session bila tersedia ?>
         <?php if ($flash !== null): ?>
           <div class="<?= $isFullWidth ? 'page-gutter pt-4' : 'mb-5' ?>">
             <div role="alert" class="sc-alert <?= $flash['type'] === 'success' ? 'sc-alert-success' : ($flash['type'] === 'info' ? 'sc-alert-info' : 'sc-alert-error') ?>">
