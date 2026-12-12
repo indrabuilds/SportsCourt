@@ -57,7 +57,8 @@ function base_url(string $path = ''): string
     static $base = null;
     if ($base === null) {
         $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
-        $dir = rtrim(dirname($scriptName), '/');
+        // Normalisasi hasil dirname() ke forward slash agar tidak menghasilkan '\' di Windows (php -S)
+        $dir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
         $base = ($dir === '' || $dir === '.') ? '' : $dir;
     }
     if ($path === '') {
